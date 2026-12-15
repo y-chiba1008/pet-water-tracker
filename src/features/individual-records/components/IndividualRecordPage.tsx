@@ -4,11 +4,14 @@ import { useInsertIndividualRecord } from "@/features/individual-records/hooks/u
 import type { IndividualRecordFormValues } from "@/features/individual-records/lib/individualRecordFormSchema";
 import { useAuth } from "@/features/login/hooks/useAuth";
 import { AppShell } from "@/shared/components/AppShell";
+import { useRestoreFocus } from "@/shared/hooks/useRestoreFocus";
 import { dateTimeLocalToIso } from "@/shared/lib/dateTime";
 
 export function IndividualRecordPage() {
   const { user } = useAuth();
   const insertRecord = useInsertIndividualRecord();
+  const { ref: formAreaRef, requestRestore: restoreFocusToFormArea } =
+    useRestoreFocus<HTMLDivElement>();
 
   const [formKey, setFormKey] = useState(0);
   const [formError, setFormError] = useState<string | null>(null);
@@ -42,6 +45,8 @@ export function IndividualRecordPage() {
         amountMl: values.amountMl,
         recordedBy: user.id,
       });
+      // フォームを作り直すとフォーカスが失われるため、フォームの領域へ戻す
+      restoreFocusToFormArea();
       setFormKey((key) => key + 1);
       setSuccessMessage(`飲水量 ${values.amountMl}ml を記録しました。`);
     } catch {
@@ -52,12 +57,14 @@ export function IndividualRecordPage() {
   return (
     <AppShell title="個別給水">
       <div className="relative flex flex-col gap-4 pt-4">
-        <IndividualRecordForm
-          key={formKey}
-          isSubmitting={insertRecord.isPending}
-          errorMessage={formError}
-          onSubmit={handleSubmit}
-        />
+        <div ref={formAreaRef} tabIndex={-1} className="outline-none">
+          <IndividualRecordForm
+            key={formKey}
+            isSubmitting={insertRecord.isPending}
+            errorMessage={formError}
+            onSubmit={handleSubmit}
+          />
+        </div>
 
         {/* ライブリージョンは常に描画し、中身だけを差し替えて読み上げさせる */}
         <output aria-live="polite" className="fixed bottom-20 left-1/2 z-50 -translate-x-1/2">

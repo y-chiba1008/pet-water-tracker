@@ -20,6 +20,7 @@ import type { BowlFormState } from "@/features/bowl-records/types";
 import { useBowls } from "@/features/bowls/hooks/useBowls";
 import { useAuth } from "@/features/login/hooks/useAuth";
 import { AppShell } from "@/shared/components/AppShell";
+import { useRestoreFocus } from "@/shared/hooks/useRestoreFocus";
 import { FetchErrorMessage, LoadingMessage } from "@/shared/components/QueryStatusMessage";
 import { Button } from "@/components/ui/button";
 
@@ -43,6 +44,9 @@ export function BowlRecordPage() {
   const insertStart = useInsertStartRecord();
   const updateEnd = useUpdateEndRecord();
   const completeAndStart = useCompleteCycleAndStartNext();
+  // 保存後の再取得でフォームが作り直され、フォーカスが失われるため、フォームの領域へ戻す
+  const { ref: formAreaRef, requestRestore: restoreFocusToFormArea } =
+    useRestoreFocus<HTMLDivElement>();
 
   const [selectedBowlId, setSelectedBowlId] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
@@ -108,6 +112,7 @@ export function BowlRecordPage() {
         startAmountMl: values.startAmountMl,
         recordedBy: user.id,
       });
+      restoreFocusToFormArea();
       setSuccessMessage("給水を開始しました。");
     } catch {
       setFormError("保存に失敗しました。もう一度お試しください。");
@@ -132,6 +137,7 @@ export function BowlRecordPage() {
           endAmountMl: values.endAmountMl,
           recordedBy: user.id,
         });
+        restoreFocusToFormArea();
         setSuccessMessage("給水を終了しました。");
         return;
       }
@@ -145,6 +151,7 @@ export function BowlRecordPage() {
         startAmountMl: values.startAmountMl,
         recordedBy: user.id,
       });
+      restoreFocusToFormArea();
       setSuccessMessage("水皿の交換を記録しました。");
     } catch {
       setFormError("保存に失敗しました。もう一度お試しください。");
@@ -196,15 +203,17 @@ export function BowlRecordPage() {
               }}
             />
 
-            <BowlRecordForm
-              formState={formState}
-              bowlKey={`${effectiveBowlId}:${formState.mode}:${activeCycle?.id ?? "none"}`}
-              previousRecordedAt={previousRecordedAt}
-              isSubmitting={isSubmitting}
-              errorMessage={formError}
-              onSubmitNoActiveCycle={handleNoActiveCycleSubmit}
-              onSubmitActiveCycle={handleActiveCycleSubmit}
-            />
+            <div ref={formAreaRef} tabIndex={-1} className="outline-none">
+              <BowlRecordForm
+                formState={formState}
+                bowlKey={`${effectiveBowlId}:${formState.mode}:${activeCycle?.id ?? "none"}`}
+                previousRecordedAt={previousRecordedAt}
+                isSubmitting={isSubmitting}
+                errorMessage={formError}
+                onSubmitNoActiveCycle={handleNoActiveCycleSubmit}
+                onSubmitActiveCycle={handleActiveCycleSubmit}
+              />
+            </div>
           </>
         ) : null}
 
