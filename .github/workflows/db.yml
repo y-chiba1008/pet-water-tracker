@@ -7,7 +7,11 @@ on:
       - 'src/shared/types/database.ts'
       - 'scripts/check-splinter.sh'
       - 'scripts/check-gen-types.sh'
+      - 'mise.toml'
       - '.github/workflows/db.yml'
+
+permissions:
+  contents: read
 
 concurrency:
   group: db-${{ github.ref }}
@@ -23,14 +27,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: pnpm/action-setup@v6
+      # ツールのバージョンは mise.toml で揃える
+      - uses: jdx/mise-action@v5
 
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: pnpm
-
-      - run: pnpm install --frozen-lockfile
+      - run: mise run install
 
       # 検証に不要なサービスは除外して起動時間を抑える
       - name: Supabase 起動
@@ -39,8 +39,6 @@ jobs:
       - name: マイグレーション適用
         run: pnpm exec supabase db reset
 
-      - name: splinter
-        run: pnpm splinter
-
-      - name: 型定義がマイグレーションと一致するか確認
-        run: pnpm check-gen-types
+      # splinter と、型定義がマイグレーションと一致するかの確認
+      - name: DB の検査
+        run: mise run db:check
