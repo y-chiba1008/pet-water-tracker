@@ -31,9 +31,7 @@ export function checkRecordedAtConsistency(
     now?: Date;
   } = {},
 ): RecordedAtConsistency {
-  const recorded = truncateToMinute(
-    typeof recordedAt === "string" ? new Date(recordedAt) : recordedAt,
-  );
+  const recorded = truncateToMinute(new Date(recordedAt));
 
   if (Number.isNaN(recorded.getTime())) {
     return { ok: false, reason: "future" };
@@ -44,13 +42,10 @@ export function checkRecordedAtConsistency(
     return { ok: false, reason: "future" };
   }
 
-  if (options.previousAt != null && options.previousAt !== "") {
-    const previous = truncateToMinute(
-      typeof options.previousAt === "string" ? new Date(options.previousAt) : options.previousAt,
-    );
-    if (!Number.isNaN(previous.getTime()) && recorded.getTime() < previous.getTime()) {
-      return { ok: false, reason: "before_previous" };
-    }
+  // 前回の時刻がない・空・不正なときは無効な日時（NaN）になり、比較されない
+  const previous = truncateToMinute(new Date(options.previousAt ?? Number.NaN));
+  if (!Number.isNaN(previous.getTime()) && recorded.getTime() < previous.getTime()) {
+    return { ok: false, reason: "before_previous" };
   }
 
   return { ok: true };

@@ -7,6 +7,7 @@ import {
   startOfMonth,
   subDays,
   differenceInCalendarDays,
+  max as maxDate,
   min as minDate,
 } from "date-fns";
 import { calcWaterAmount } from "@/features/bowl-records/domain/bowlRecord";
@@ -30,8 +31,7 @@ export type IndividualRecordForSummary = {
 
 /** ISO 日時をローカル日付キー (yyyy-MM-dd) に変換する */
 export function toLocalDateKey(isoOrDate: string | Date): string {
-  const date = typeof isoOrDate === "string" ? new Date(isoOrDate) : isoOrDate;
-  return format(date, "yyyy-MM-dd");
+  return format(new Date(isoOrDate), "yyyy-MM-dd");
 }
 
 /**
@@ -112,8 +112,8 @@ export function getSummaryFetchRange(
   const chart = getChartRange(now);
   const month = getMonthRange(calendarYear, calendarMonth);
   return {
-    start: chart.start < month.start ? chart.start : month.start,
-    end: chart.end > month.end ? chart.end : month.end,
+    start: minDate([chart.start, month.start]),
+    end: maxDate([chart.end, month.end]),
   };
 }
 
@@ -188,12 +188,9 @@ export function calcSeriesExtremes(series: DailyAmount[]): { maxMl: number; minM
     return null;
   }
 
-  let maxMl = series[0].amountMl;
-  let minMl = series[0].amountMl;
-  for (const day of series.slice(1)) {
-    if (day.amountMl > maxMl) maxMl = day.amountMl;
-    if (day.amountMl < minMl) minMl = day.amountMl;
-  }
+  const amounts = series.map((day) => day.amountMl);
+  const maxMl = Math.max(...amounts);
+  const minMl = Math.min(...amounts);
   return { maxMl, minMl };
 }
 
@@ -207,8 +204,8 @@ export function findLatestRecordedAt(records: TimestampedRecord[]): string | nul
   let latestMs = -Infinity;
 
   for (const record of records) {
+    // 不正な日時は NaN になり、次の比較が false になるため、最新にならない
     const ms = new Date(record.at).getTime();
-    if (Number.isNaN(ms)) continue;
     if (ms > latestMs) {
       latestMs = ms;
       latest = record.at;
