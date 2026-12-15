@@ -29,6 +29,7 @@
 | Linter                 | oxlint（`--type-aware`）         | —              |
 | フォーマッター         | oxfmt                            | —              |
 | テスト                 | Vitest                           | —              |
+| E2E テスト             | Playwright + Vitest              | —              |
 | パッケージマネージャ   | pnpm                             | —              |
 | ツールのバージョン管理 | mise（node / pnpm / gitleaks）   | —              |
 | 秘密情報の検査         | gitleaks                         | —              |
@@ -220,6 +221,7 @@ lint・型チェック・テストなどの検査は mise のタスクにまと�
 | テスト                                   | `mise run test`      |
 | カバレッジ                               | `mise run coverage`  |
 | ミューテーションテスト（手動）           | `mise run mutation`  |
+| E2E テスト（ローカルの Supabase が必要） | `mise run e2e`       |
 | ビルド                                   | `mise run build`     |
 | 秘密情報の検査（現在のブランチの全履歴） | `mise run sec:leaks` |
 | DB の検査（splinter と型定義の一致）     | `mise run db:check`  |
@@ -245,6 +247,9 @@ pnpm test:coverage
 
 # ミューテーションテスト（StrykerJS。数分かかる。手動で実行する）
 pnpm test:mutation
+
+# E2E テスト（事前に pnpm exec supabase start。初回は pnpm exec playwright install --only-shell chromium）
+pnpm e2e
 
 # Lint（oxlint-tsgolint で型情報を使うルールも検査する）
 pnpm lint
@@ -272,11 +277,11 @@ pnpm check-gen-types
 
 ## CI（GitHub Actions）
 
-| ワークフロー                      | トリガー                                         | 内容                                                                                                                                                           |
-| --------------------------------- | ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `.github/workflows/ci.yml`        | PR全般 / `main` への push                        | `lint`（oxlint と oxfmt の整形チェック） / `typecheck` / `test` / `build` / `secrets`（gitleaks）を別ジョブで並列に実行し、集約ジョブ `check` で結果をまとめる |
-| `.github/workflows/db.yml`        | `supabase/**` などを含む PR                      | ローカル Supabase を起動して `db reset` → `mise run db:check`（`pnpm splinter` と `pnpm check-gen-types`）                                                     |
-| `.github/workflows/db-deploy.yml` | `supabase/migrations/**` を含む `main` への push | 承認後に `supabase link` → `supabase db push` でリモートへマイグレーション適用                                                                                 |
+| ワークフロー                      | トリガー                                         | 内容                                                                                                                                                                                                                |
+| --------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `.github/workflows/ci.yml`        | PR全般 / `main` への push                        | `lint`（oxlint と oxfmt の整形チェック） / `typecheck` / `test` / `build` / `secrets`（gitleaks） / `e2e`（ローカルの Supabase を起動して E2E テスト）を別ジョブで並列に実行し、集約ジョブ `check` で結果をまとめる |
+| `.github/workflows/db.yml`        | `supabase/**` などを含む PR                      | ローカル Supabase を起動して `db reset` → `mise run db:check`（`pnpm splinter` と `pnpm check-gen-types`）                                                                                                          |
+| `.github/workflows/db-deploy.yml` | `supabase/migrations/**` を含む `main` への push | 承認後に `supabase link` → `supabase db push` でリモートへマイグレーション適用                                                                                                                                      |
 
 - `db.yml` の型定義チェックがあるため、マイグレーションを変更したら `pnpm gen-types` の結果を必ずコミットする
 - `db-deploy.yml` は GitHub Environment `production` の承認待ちで停止する。Secrets は `SUPABASE_ACCESS_TOKEN` / `SUPABASE_DB_PASSWORD` / `SUPABASE_PROJECT_ID` が必要
@@ -329,6 +334,16 @@ pnpm check-gen-types
 - 数値を上げるためだけのテストは書かない。異常系・境界など手動確認しにくい分岐にアサーションを置く
 - テストの抜けを探すには、`mise run mutation`（StrykerJS）を手動で実行する。CI には入れず、スコアの下限も設けない。単体テストを作成・更新するとき、コードを手で書き換えてテストが失敗するかを確かめる作業を自力で行わない
 - テストは `docs/testing.md` の「レビューの観点」で確認する
+
+### E2E テスト
+
+詳細は `docs/testing.md` の「E2E テスト」を参照。要点のみ:
+
+- `mise run e2e` で実行する。テストは `e2e/` に置き、設定は `vitest.e2e.config.ts`。通常のテストとは mise のタスクと CI のジョブを分けている
+- 目的は、代表ケースで画面・Supabase・DB がつながって動くことの確認。網羅はせず、計算や分岐の確認は単体テストで行う
+- ローカルの Supabase を相手に実行し、**各テストの前に水皿・水皿記録・個別記録を全件削除する**（手元の開発データも消える）。ローカル以外の Supabase には接続しない
+- 認証は、Admin API で作ったテスト用ユーザー（`e2e@example.com`）でパスワードログインし、セッションをブラウザに入れる。Google への実接続の確認は手動で行う
+- 画面の文言や構造に依存する指定は `e2e/screen.ts` にまとめる
 
 ### スタイリング / UIデザイン
 
