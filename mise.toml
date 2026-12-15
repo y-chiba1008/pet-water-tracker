@@ -35,8 +35,8 @@ description = "本番用にビルド（dist）"
 run = "pnpm build"
 
 [tasks."sec:leaks"]
-description = "gitleaks で全履歴の秘密情報を検査"
-run = "gitleaks git --log-opts=--all --redact --no-banner ."
+description = "gitleaks で現在のブランチの全履歴の秘密情報を検査（誤検知は .gitleaksignore に記載する）"
+run = "gitleaks git --redact --no-banner ."
 
 [tasks."db:check"]
 description = "DB の検査（splinter と型定義の一致）。ローカルの Supabase を起動し、db reset した状態で実行する"

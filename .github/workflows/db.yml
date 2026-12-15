@@ -8,6 +8,8 @@ on:
       - 'scripts/check-splinter.sh'
       - 'scripts/check-gen-types.sh'
       - 'mise.toml'
+      # Dependabot が supabase CLI を更新したときも、型定義の生成結果が変わらないか確認する
+      - 'pnpm-lock.yaml'
       - '.github/workflows/db.yml'
 
 permissions:

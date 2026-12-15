@@ -1,6 +1,4 @@
 {
   "css.lint.unknownAtRules": "ignore",
-  // エディタの警告とターミナルの結果を一致させるため、node_modules のツールを参照する
-  "oxc.path.oxlint": "${workspaceFolder}/node_modules/.bin/oxlint",
   "typescript.tsdk": "node_modules/typescript/lib"
 }

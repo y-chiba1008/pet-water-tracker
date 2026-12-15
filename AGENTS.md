@@ -220,7 +220,7 @@ lint・型チェック・テストなどの検査は mise のタスクにまと�
 | テスト | `mise run test` |
 | カバレッジ | `mise run coverage` |
 | ビルド | `mise run build` |
-| 秘密情報の検査（全履歴） | `mise run sec:leaks` |
+| 秘密情報の検査（現在のブランチの全履歴） | `mise run sec:leaks` |
 | DB の検査（splinter と型定義の一致） | `mise run db:check` |
 
 ```bash
@@ -273,6 +273,7 @@ pnpm check-gen-types
 - `db.yml` の型定義チェックがあるため、マイグレーションを変更したら `pnpm gen-types` の結果を必ずコミットする
 - `db-deploy.yml` は GitHub Environment `production` の承認待ちで停止する。Secrets は `SUPABASE_ACCESS_TOKEN` / `SUPABASE_DB_PASSWORD` / `SUPABASE_PROJECT_ID` が必要
 - `db push` はマイグレーションのみを反映する。`config.toml` の認証設定は自動化せず、ダッシュボードで手動設定する（`docs/deploy-guide.md` 参照）
+- gitleaks の誤検知は、該当の fingerprint を `.gitleaksignore` に書いて除外する
 - ワークフローはすべて `jdx/mise-action` でツールを用意し、`mise.toml` のバージョンを使う
 - 依存更新は `.github/dependabot.yml` で週次（minor / patch はグループ化）
 - 依存のバージョンは `package.json` で完全固定せず、`pnpm-lock.yaml`（CI の `--frozen-lockfile`）で固定する
@@ -387,7 +388,7 @@ git push origin vX.Y.Z
 mise run build      # ビルドエラーがないことを確認
 mise run lint       # Lint 警告・エラーがないことを確認
 mise run typecheck  # テストファイルを含めて型エラーがないことを確認
-mise run test       # テストが通ることを確認
+mise run coverage   # テストが通り、計測対象の lines 100% を満たすことを確認（CI の test ジョブと同じ）
 ```
 
 警告を残したままにしない。
