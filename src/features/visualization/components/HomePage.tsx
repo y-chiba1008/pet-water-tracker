@@ -69,9 +69,14 @@ export function HomePage() {
                   setCalendarMonth((current) => shiftYearMonth(current.year, current.month, 1));
                 }}
                 onGoToCurrentMonth={() => setCalendarMonth(initialYearMonth())}
+                today={data.today}
               />
             ) : (
-              <LineChartView series={data.chartSeries} extremes={data.chartExtremes} />
+              <LineChartView
+                series={data.chartSeries}
+                extremes={data.chartExtremes}
+                today={data.today}
+              />
             )}
           </>
         ) : null}
