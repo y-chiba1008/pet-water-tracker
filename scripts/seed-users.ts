@@ -16,7 +16,7 @@ const config = JSON.parse(readFileSync(configPath, "utf-8")) as SeedUsersConfig;
 
 const supabaseUrl = process.env.SUPABASE_URL ?? "http://127.0.0.1:54321";
 const serviceRoleKey = process.env.SUPABASE_SECRET_KEY!;
-console.log(supabaseUrl, serviceRoleKey);
+console.log(supabaseUrl);
 
 const emails = config.users.map((user) => user.email);
 
