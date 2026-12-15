@@ -103,6 +103,36 @@ Vitest 公式の `@vitest/coverage-v8` を用いる。
 
 ---
 
+## E2E テスト
+
+代表ケースで、画面・Supabase・DB がつながって動くことを確かめる（Issue [#89](https://github.com/y-chiba1008/pet-water-tracker/issues/89)）。手動の受け入れ確認を、粗い粒度で代替する。
+
+### 実行方法
+
+```bash
+pnpm exec supabase start                        # ローカルの Supabase を起動する
+pnpm exec playwright install --only-shell chromium  # 初回だけ、ブラウザを入れる
+mise run e2e
+```
+
+### 仕組み
+
+- テストは `e2e/**/*.e2e.ts`、設定は `vitest.e2e.config.ts`。ブラウザの操作には Playwright を使う
+- `e2e/globalSetup.ts` が、ローカルの Supabase を向くように画面をビルドし（`e2e/.dist/`）、`vite preview` で配信する。接続情報は `supabase status` から取得する
+- `e2e/harness.ts` が、Admin API でテスト用ユーザー（`e2e@example.com`）を作り、パスワードでログインしたセッションをブラウザの localStorage に入れる。画面は Google SSO のみだが、ローカルの Supabase ではメールとパスワードのログインが有効なため、この方法を使う
+- **各テストの前に、水皿・水皿記録・個別記録を全件削除する。** 手元の開発データも消える。誤って本番などを消さないよう、接続先が `127.0.0.1` / `localhost` でなければ実行しない
+- 失敗したときは、画面のスクリーンショットを `e2e/results/` に残す。CI ではアーティファクト `e2e-results` として保存する
+
+### 指針
+
+- 網羅はしない。計算や分岐の確認は単体テストで行う
+- Supabase は偽物にせず、ローカルの実物を使う。Google への実接続（OAuth）の確認は手動で行う
+- 画面の文言や構造に依存する指定は `e2e/screen.ts` にまとめ、変わったときはそこを直す
+- 実時刻に依存する値は、ブラウザの時刻から作る（例: 開始を1時間前にする `fillDateTimeMinutesAgo`）。固定時間の待ちは使わず、`expect.poll` で待つ
+- 通常のテスト（`mise run test`）とは、mise のタスクと CI のジョブを分ける
+
+---
+
 ## レビューの観点
 
 テストは次の観点で確認する。指摘するのは、今のテストでは見逃す不具合を具体的に言える場合だけにする。
@@ -126,8 +156,9 @@ Vitest 公式の `@vitest/coverage-v8` を用いる。
 | `pnpm test:run`      | Vitest を1回実行（CI でも使用）           |
 | `pnpm test:coverage` | カバレッジ計測                            |
 | `pnpm test:mutation` | ミューテーションテスト（StrykerJS。手動） |
+| `pnpm e2e`           | E2E テスト（ローカルの Supabase が必要）  |
 
-mise のタスク（`mise run test` / `mise run coverage` / `mise run mutation`）からも実行できる。CI（`.github/workflows/ci.yml`）の `test` ジョブは `mise run test` で通常のテストだけを実行する。
+mise のタスク（`mise run test` / `mise run coverage` / `mise run mutation` / `mise run e2e`）からも実行できる。CI（`.github/workflows/ci.yml`）の `test` ジョブは `mise run test` で通常のテストだけを実行し、`e2e` ジョブは別に E2E テストを実行する。
 
 ---
 

@@ -31,6 +31,10 @@ dist-ssr
 /.stryker-tmp/
 /reports/
 
+# E2E テストのビルド結果と、失敗したときの画面
+/e2e/.dist/
+/e2e/results/
+
 # supabase
 supabase/snippets
 

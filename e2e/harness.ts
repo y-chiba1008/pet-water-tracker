@@ -1,0 +1,131 @@
+/**
+ * E2E テストの土台。テスト用ユーザーでログインしたブラウザのページを用意し、テストごとに記録を全件削除する。
+ * 画面は Google SSO のみだが、ローカルの Supabase ではメールとパスワードのログインが有効なため、
+ * Admin API で作ったテスト用ユーザーでログインし、そのセッションをブラウザに入れる。
+ */
+import { mkdir } from "node:fs/promises";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { createClient } from "@supabase/supabase-js";
+import type { Session, SupabaseClient } from "@supabase/supabase-js";
+import { chromium } from "playwright";
+import type { Browser, BrowserContext, Page } from "playwright";
+import { afterAll, afterEach, beforeAll, beforeEach, expect, inject } from "vitest";
+
+const RESULTS_DIR = fileURLToPath(new URL("./results", import.meta.url));
+
+const TEST_USER = {
+  email: "e2e@example.com",
+  // ローカルの Supabase にだけ作る、E2E テスト専用のユーザー
+  password: "e2e-password-local-only",
+};
+
+/** 子のテーブルから順に消す。外部キーがあるため、bowls は最後にする。 */
+const TABLES = ["individual_records", "bowl_records", "bowls"] as const;
+
+async function deleteAllRecords(admin: SupabaseClient): Promise<void> {
+  for (const table of TABLES) {
+    const { error } = await admin.from(table).delete().not("id", "is", null);
+    if (error) throw new Error(`${table} の削除に失敗した: ${error.message}`);
+  }
+}
+
+/** テスト用ユーザーを作り、パスワードでログインしたセッションを返す。すでにあれば作らない。 */
+async function signInTestUser(
+  admin: SupabaseClient,
+  publishable: SupabaseClient,
+): Promise<Session> {
+  const { error: createError } = await admin.auth.admin.createUser({
+    ...TEST_USER,
+    email_confirm: true,
+    user_metadata: { full_name: "E2E ユーザー" },
+  });
+  if (createError && createError.code !== "email_exists") {
+    throw new Error(`テスト用ユーザーの作成に失敗した: ${createError.message}`);
+  }
+  const { data, error } = await publishable.auth.signInWithPassword(TEST_USER);
+  if (error || !data.session) {
+    throw new Error(
+      `テスト用ユーザーのログインに失敗した: ${error?.message ?? "セッションがない"}`,
+    );
+  }
+  return data.session;
+}
+
+/** supabase-js がセッションを保存する localStorage のキー。 */
+function authStorageKey(url: string): string {
+  return `sb-${new URL(url).hostname.split(".")[0]}-auth-token`;
+}
+
+/** Supabase を直接操作する。画面を通さずにデータを用意するときに使う。 */
+export type TestContext = { page: Page; admin: SupabaseClient; baseUrl: string };
+
+/**
+ * テストごとに、記録を全件削除した状態と、ログイン済みの新しいページを用意する。返す値はテストの中で読む。
+ * 失敗したときは、画面を e2e/results に残す。
+ */
+export function setupApp(): TestContext {
+  // 値は beforeAll / beforeEach で入る。テストの中でしか読まないため、型を指定する
+  const context = {} as TestContext;
+  const supabase = inject("supabase");
+  const admin = createClient(supabase.url, supabase.secretKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const publishable = createClient(supabase.url, supabase.publishableKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  let browser: Browser;
+  let session: Session;
+  const pageErrors: Error[] = [];
+
+  beforeAll(async () => {
+    session = await signInTestUser(admin, publishable);
+    // WSL2 の画面の指定が残っていると、ヘッドレスでも描画が進まないことがあるため、外して起動する
+    browser = await chromium.launch({
+      env: { ...process.env, DISPLAY: "", WAYLAND_DISPLAY: "" },
+    });
+  });
+  afterAll(async () => {
+    await browser?.close();
+  });
+
+  let browserContext: BrowserContext | undefined;
+
+  beforeEach(async () => {
+    pageErrors.length = 0;
+    browserContext = undefined;
+    await deleteAllRecords(admin);
+    browserContext = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      locale: "ja-JP",
+      timezoneId: "Asia/Tokyo",
+    });
+    // 画面を開く前に、ログイン済みのセッションを入れておく
+    await browserContext.addInitScript(([key, value]) => window.localStorage.setItem(key, value), [
+      authStorageKey(supabase.url),
+      JSON.stringify(session),
+    ] as const);
+    const page = await browserContext.newPage();
+    page.setDefaultTimeout(15_000);
+    page.on("pageerror", (error) => pageErrors.push(error));
+    context.page = page;
+    context.admin = admin;
+    context.baseUrl = inject("baseUrl");
+  });
+  afterEach(async ({ task }) => {
+    try {
+      if (task.result?.state === "fail" || pageErrors.length > 0) {
+        await mkdir(RESULTS_DIR, { recursive: true });
+        // 画像が撮れなくても、テストの失敗の原因を置き換えない
+        await context.page
+          ?.screenshot({ path: join(RESULTS_DIR, `${task.id}.png`), fullPage: true })
+          .catch(console.warn);
+      }
+      expect(pageErrors).toEqual([]);
+    } finally {
+      await browserContext?.close();
+    }
+  });
+
+  return context;
+}

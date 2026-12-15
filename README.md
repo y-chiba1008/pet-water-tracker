@@ -20,6 +20,7 @@
 | Linter                 | oxlint                          |
 | フォーマッター         | oxfmt                           |
 | テスト                 | Vitest                          |
+| E2E テスト             | Playwright + Vitest             |
 | パッケージマネージャ   | pnpm                            |
 | ツールのバージョン管理 | mise                            |
 
@@ -90,23 +91,24 @@ GOOGLE_CLIENT_SECRET=your-google-client-secret
 
 ## スクリプト一覧
 
-| コマンド             | 内容                                                                  |
-| -------------------- | --------------------------------------------------------------------- |
-| `pnpm dev`           | 開発サーバー起動                                                      |
-| `pnpm build`         | プロダクションビルド                                                  |
-| `pnpm preview`       | ビルド結果をプレビュー                                                |
-| `pnpm test`          | Vitest をウォッチモードで実行                                         |
-| `pnpm test:run`      | Vitest を1回実行                                                      |
-| `pnpm test:coverage` | カバレッジを計測（domain / lib）                                      |
-| `pnpm test:mutation` | StrykerJS でミューテーションテスト（数分かかる）                      |
-| `pnpm lint`          | oxlint でLintチェック（型情報を使うルールを含む）                     |
-| `pnpm format`        | oxfmt で整形                                                          |
-| `pnpm format:check`  | oxfmt で整形済みかを確認                                              |
-| `pnpm typecheck`     | tsc で型チェック（テストファイルを含む）                              |
-| `pnpm seed-users`    | 許可ユーザーを Admin API で事前作成                                   |
-| `pnpm splinter`      | [splinter](https://github.com/supabase/splinter) でDBアドバイスを確認 |
+| コマンド             | 内容                                                                    |
+| -------------------- | ----------------------------------------------------------------------- |
+| `pnpm dev`           | 開発サーバー起動                                                        |
+| `pnpm build`         | プロダクションビルド                                                    |
+| `pnpm preview`       | ビルド結果をプレビュー                                                  |
+| `pnpm test`          | Vitest をウォッチモードで実行                                           |
+| `pnpm test:run`      | Vitest を1回実行                                                        |
+| `pnpm test:coverage` | カバレッジを計測（domain / lib）                                        |
+| `pnpm test:mutation` | StrykerJS でミューテーションテスト（数分かかる）                        |
+| `pnpm e2e`           | ローカルの Supabase を相手に E2E テスト（各テストの前に記録を全件削除） |
+| `pnpm lint`          | oxlint でLintチェック（型情報を使うルールを含む）                       |
+| `pnpm format`        | oxfmt で整形                                                            |
+| `pnpm format:check`  | oxfmt で整形済みかを確認                                                |
+| `pnpm typecheck`     | tsc で型チェック（テストファイルを含む）                                |
+| `pnpm seed-users`    | 許可ユーザーを Admin API で事前作成                                     |
+| `pnpm splinter`      | [splinter](https://github.com/supabase/splinter) でDBアドバイスを確認   |
 
-mise のタスク（`mise run lint`（lint と整形チェック）、`mise run format`、`mise run typecheck`、`mise run test`、`mise run coverage`、`mise run build`、`mise run sec:leaks`、`mise run db:check`）からも同じ検査を実行できます。CI も mise のタスクを使います。ミューテーションテスト（`mise run mutation`）は数分かかるため CI には入れておらず、手動で実行します。一覧は `mise tasks` で確認できます。
+mise のタスク（`mise run lint`（lint と整形チェック）、`mise run format`、`mise run typecheck`、`mise run test`、`mise run coverage`、`mise run build`、`mise run e2e`、`mise run sec:leaks`、`mise run db:check`）からも同じ検査を実行できます。CI も mise のタスクを使います。ミューテーションテスト（`mise run mutation`）は数分かかるため CI には入れておらず、手動で実行します。一覧は `mise tasks` で確認できます。
 
 ---
 

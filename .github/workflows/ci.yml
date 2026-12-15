@@ -57,11 +57,33 @@ jobs:
       - uses: jdx/mise-action@v5
       - run: mise run sec:leaks
 
+  # 代表ケースで、画面・Supabase・DB がつながって動くことを確かめる
+  e2e:
+    runs-on: ubuntu-latest
+    # config.toml が env(...) で参照するため、値の中身は問わないがダミーを渡す必要がある
+    env:
+      GOOGLE_CLIENT_ID: dummy-client-id
+      GOOGLE_CLIENT_SECRET: dummy-client-secret
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5
+      - run: mise run install
+      - run: pnpm exec playwright install --with-deps --only-shell chromium
+      # 起動時にマイグレーションも適用される。E2E に不要なサービスは除外して起動時間を抑える
+      - name: Supabase 起動
+        run: pnpm exec supabase start -x studio,imgproxy,edge-runtime,logflare,vector,mailpit
+      - run: mise run e2e
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: e2e-results
+          path: e2e/results/
+
   # ルールセット「main protection」の必須チェック。上のジョブがすべて成功したときだけ成功する
   # ジョブを追加したら needs にも加える
   check:
     if: always()
-    needs: [lint, typecheck, test, build, secrets]
+    needs: [lint, typecheck, test, build, secrets, e2e]
     runs-on: ubuntu-latest
     steps:
       - name: すべてのジョブが成功したか確認
