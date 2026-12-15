@@ -266,7 +266,7 @@ pnpm check-gen-types
 
 | ワークフロー | トリガー | 内容 |
 |---|---|---|
-| `.github/workflows/ci.yml` | PR全般 / `main` への push | `lint` / `typecheck` / `test`（カバレッジ込み） / `build` / `secrets`（gitleaks）を別ジョブで並列に実行 |
+| `.github/workflows/ci.yml` | PR全般 / `main` への push | `lint` / `typecheck` / `test`（カバレッジ込み） / `build` / `secrets`（gitleaks）を別ジョブで並列に実行し、集約ジョブ `check` で結果をまとめる |
 | `.github/workflows/db.yml` | `supabase/**` などを含む PR | ローカル Supabase を起動して `db reset` → `mise run db:check`（`pnpm splinter` と `pnpm check-gen-types`） |
 | `.github/workflows/db-deploy.yml` | `supabase/migrations/**` を含む `main` への push | 承認後に `supabase link` → `supabase db push` でリモートへマイグレーション適用 |
 
@@ -274,6 +274,7 @@ pnpm check-gen-types
 - `db-deploy.yml` は GitHub Environment `production` の承認待ちで停止する。Secrets は `SUPABASE_ACCESS_TOKEN` / `SUPABASE_DB_PASSWORD` / `SUPABASE_PROJECT_ID` が必要
 - `db push` はマイグレーションのみを反映する。`config.toml` の認証設定は自動化せず、ダッシュボードで手動設定する（`docs/deploy-guide.md` 参照）
 - gitleaks の誤検知は、該当の fingerprint を `.gitleaksignore` に書いて除外する
+- `main` のルールセット「main protection」は `check` だけを必須チェックにしている。`ci.yml` にジョブを追加したら、`check` の `needs` にも加える
 - ワークフローはすべて `jdx/mise-action` でツールを用意し、`mise.toml` のバージョンを使う
 - 依存更新は `.github/dependabot.yml` で週次（minor / patch はグループ化）
 - 依存のバージョンは `package.json` で完全固定せず、`pnpm-lock.yaml`（CI の `--frozen-lockfile`）で固定する
