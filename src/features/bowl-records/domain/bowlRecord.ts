@@ -31,10 +31,7 @@ export function checkRecordedAtConsistency(
     now?: Date;
   } = {},
 ): RecordedAtConsistency {
-  const recorded = truncateToMinute(
-    // Stryker disable next-line ConditionalExpression,EqualityOperator,StringLiteral: truncateToMinute が new Date(...) で文字列も受けるため、分岐を変えても結果が同じ
-    typeof recordedAt === "string" ? new Date(recordedAt) : recordedAt,
-  );
+  const recorded = truncateToMinute(new Date(recordedAt));
 
   if (Number.isNaN(recorded.getTime())) {
     return { ok: false, reason: "future" };
@@ -45,15 +42,10 @@ export function checkRecordedAtConsistency(
     return { ok: false, reason: "future" };
   }
 
-  // Stryker disable next-line ConditionalExpression,LogicalOperator,StringLiteral: null や空文字は new Date(...) が無効な日時（または 1970 年）になり、次の判定で無視されるため結果が同じ
-  if (options.previousAt != null && options.previousAt !== "") {
-    const previous = truncateToMinute(
-      // Stryker disable next-line ConditionalExpression,EqualityOperator,StringLiteral: truncateToMinute が new Date(...) で文字列も受けるため、分岐を変えても結果が同じ
-      typeof options.previousAt === "string" ? new Date(options.previousAt) : options.previousAt,
-    );
-    if (!Number.isNaN(previous.getTime()) && recorded.getTime() < previous.getTime()) {
-      return { ok: false, reason: "before_previous" };
-    }
+  // 前回の時刻がない・空・不正なときは無効な日時（NaN）になり、比較されない
+  const previous = truncateToMinute(new Date(options.previousAt ?? Number.NaN));
+  if (!Number.isNaN(previous.getTime()) && recorded.getTime() < previous.getTime()) {
+    return { ok: false, reason: "before_previous" };
   }
 
   return { ok: true };

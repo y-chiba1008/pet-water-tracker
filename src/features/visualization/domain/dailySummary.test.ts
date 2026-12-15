@@ -260,6 +260,15 @@ describe("findLatestRecordedAt", () => {
     ).toBe("2026-09-22T09:00:00.000Z");
   });
 
+  it("returns the first one when timestamps are at the same instant", () => {
+    expect(
+      findLatestRecordedAt([
+        { at: "2026-09-21T10:00:00.000Z" },
+        { at: "2026-09-21T19:00:00+09:00" },
+      ]),
+    ).toBe("2026-09-21T10:00:00.000Z");
+  });
+
   it("returns null for an empty list", () => {
     expect(findLatestRecordedAt([])).toBeNull();
   });
