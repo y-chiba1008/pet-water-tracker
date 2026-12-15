@@ -25,10 +25,10 @@ alter table public.bowl_records
       or (end_time is not null and end_amount_ml is not null and end_recorded_by is not null)
     );
 
--- individual_records: 量の範囲（フォームの上限 500ml に合わせる）
+-- individual_records: 量の範囲（フォームの 1〜500ml に合わせる）
 alter table public.individual_records
   add constraint individual_records_amount_ml_range
-    check (amount_ml between 0 and 500);
+    check (amount_ml between 1 and 500);
 
 -- bowl_records の UPDATE はアプリでは終了記録の追記だけに使う。
 -- bowl_id や start_* を書き換えられないよう、更新できる列を end_* に絞る

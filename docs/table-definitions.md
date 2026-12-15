@@ -87,7 +87,7 @@ CREATE UNIQUE INDEX bowl_records_active_cycle_idx
 
 - 主キー: `id`
 - 外部キー: `recorded_by` → `users.id`
-- CHECK 制約 `individual_records_amount_ml_range`: `amount_ml` は 0〜500
+- CHECK 制約 `individual_records_amount_ml_range`: `amount_ml` は 1〜500
 
 ---
 
