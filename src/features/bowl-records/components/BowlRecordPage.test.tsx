@@ -13,6 +13,7 @@ import {
   useInsertStartRecord,
   useUpdateEndRecord,
 } from "@/features/bowl-records/hooks/useBowlRecordMutations";
+import { BowlRecordConflictError } from "@/features/bowl-records/lib/bowlRecordErrors";
 import { useBowls } from "@/features/bowls/hooks/useBowls";
 import { useAuth } from "@/features/login/hooks/useAuth";
 import { asHookResult } from "@/test/asHookResult";
@@ -105,5 +106,58 @@ describe("BowlRecordPage error UI", () => {
     await user.click(screen.getByRole("button", { name: "再読み込み" }));
     expect(refetchBowls).toHaveBeenCalledTimes(1);
     expect(refetchCycles).toHaveBeenCalledTimes(1);
+  });
+  describe("save failure", () => {
+    beforeEach(() => {
+      mockedUseBowls.mockReturnValue(
+        asHookResult({
+          data: [{ id: "bowl-1", name: "リビング", is_active: true }],
+          isLoading: false,
+          isError: false,
+          refetch: vi.fn<() => void>(),
+          isFetching: false,
+        }),
+      );
+      mockedUseActiveCycles.mockReturnValue(
+        asHookResult({
+          data: [],
+          isLoading: false,
+          isError: false,
+          refetch: vi.fn<() => void>(),
+          isFetching: false,
+        }),
+      );
+    });
+
+    async function submitStartRecord(error: unknown) {
+      const user = userEvent.setup();
+      mockedUseInsertStartRecord.mockReturnValue(
+        asHookResult({
+          mutateAsync: vi.fn<() => Promise<void>>().mockRejectedValue(error),
+          isPending: false,
+        }),
+      );
+
+      render(<BowlRecordPage />);
+
+      await user.click(screen.getByRole("button", { name: "150ml" }));
+      await user.click(screen.getByRole("button", { name: "記録を保存する" }));
+    }
+
+    it("shows the conflict message when someone else recorded first", async () => {
+      await submitStartRecord(new BowlRecordConflictError());
+
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "ほかの人が先に記録しました。最新の状態を確認してから、もう一度記録してください。",
+      );
+    });
+
+    it("shows the generic message for other failures", async () => {
+      await submitStartRecord(new Error("network"));
+
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "保存に失敗しました。もう一度お試しください。",
+      );
+    });
   });
 });

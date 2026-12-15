@@ -1,3 +1,7 @@
+import {
+  BowlRecordConflictError,
+  isBowlRecordConflictResponse,
+} from "@/features/bowl-records/lib/bowlRecordErrors";
 import { supabase } from "@/shared/lib/supabaseClient";
 import type {
   BowlRecord,
@@ -92,12 +96,14 @@ export async function insertStartRecord(input: InsertStartRecordInput): Promise<
     .single();
 
   if (error) {
-    throw error;
+    // 古い画面から開始すると、ほかの人が先に開始した記録と重なり、部分ユニークインデックスで拒否される
+    throw isBowlRecordConflictResponse(error) ? new BowlRecordConflictError() : error;
   }
 
   return data;
 }
 
+/** 進行中サイクルを終了する。すでに終了済みなら BowlRecordConflictError を投げる */
 export async function updateEndRecord(input: UpdateEndRecordInput): Promise<BowlRecord> {
   const { data, error } = await supabase
     .from("bowl_records")
@@ -107,33 +113,42 @@ export async function updateEndRecord(input: UpdateEndRecordInput): Promise<Bowl
       end_recorded_by: input.recordedBy,
     })
     .eq("id", input.id)
+    // 終了済みの記録を、古い画面から上書きしない
+    .is("end_time", null)
     .select("*")
-    .single();
+    .maybeSingle();
 
   if (error) {
     throw error;
   }
 
+  if (!data) {
+    throw new BowlRecordConflictError();
+  }
+
   return data;
 }
 
-/** 進行中サイクルを終了し、続けて新しいサイクルを開始する */
+/**
+ * 進行中サイクルを終了し、続けて同じ水皿の新しいサイクルを開始する。
+ * DB 関数で1つのトランザクションにまとめ、途中で失敗したときに終了だけが保存されないようにする。
+ * すでに終了済みなら BowlRecordConflictError を投げる
+ */
 export async function completeCycleAndStartNext(
   input: CompleteCycleAndStartNextInput,
-): Promise<{ ended: BowlRecord; started: BowlRecord }> {
-  const ended = await updateEndRecord({
-    id: input.activeRecordId,
-    endTime: input.endTime,
-    endAmountMl: input.endAmountMl,
-    recordedBy: input.recordedBy,
+): Promise<BowlRecord> {
+  const { data, error } = await supabase.rpc("complete_cycle_and_start_next", {
+    p_active_record_id: input.activeRecordId,
+    p_end_time: input.endTime,
+    p_end_amount_ml: input.endAmountMl,
+    p_start_time: input.startTime,
+    p_start_amount_ml: input.startAmountMl,
+    p_recorded_by: input.recordedBy,
   });
 
-  const started = await insertStartRecord({
-    bowlId: input.bowlId,
-    startTime: input.startTime,
-    startAmountMl: input.startAmountMl,
-    recordedBy: input.recordedBy,
-  });
+  if (error) {
+    throw isBowlRecordConflictResponse(error) ? new BowlRecordConflictError() : error;
+  }
 
-  return { ended, started };
+  return data;
 }

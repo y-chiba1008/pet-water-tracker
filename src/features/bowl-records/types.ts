@@ -22,7 +22,6 @@ export type UpdateEndRecordInput = {
 
 export type CompleteCycleAndStartNextInput = {
   activeRecordId: string;
-  bowlId: string;
   endTime: string;
   endAmountMl: number;
   startTime: string;
