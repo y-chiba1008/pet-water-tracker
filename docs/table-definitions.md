@@ -109,5 +109,6 @@ CREATE UNIQUE INDEX bowl_records_active_cycle_idx
 - 関数例: `is_authorized(uid uuid) returns boolean`
   - 現時点の実装: 引数のユーザーが `users` テーブルに存在すれば `true` を返すだけ（＝認証済みユーザーは無条件で許可）
 - 各テーブル（`bowls` / `bowl_records` / `individual_records` など）のRLSポリシーは、SELECT/INSERT/UPDATEいずれも `is_authorized(auth.uid())` を条件とする
+- `users` は `is_authorized` が参照する認可の元になる表のため、SELECT のポリシーと GRANT のみを持つ（INSERT / UPDATE はAPIから不可。レコードの作成はトリガー `on_auth_user_created` が行う）。更新が必要になった場合は、自分の行（`id = (select auth.uid())`）に限定する
 - 将来「家」概念を導入する際は、この関数の中身を「同じ `house_id` に属するか」の判定に差し替えるだけで、各テーブルのポリシー定義自体は変更不要とする想定
 - `house_id` カラムの追加自体は今回のスコープでは行わず、実際に「家」機能に着手するタイミングで対応する
