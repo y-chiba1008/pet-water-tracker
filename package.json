@@ -1,15 +1,16 @@
 {
   "name": "pet-water-tracker",
+  "version": "1.0.2",
   "private": true,
-  "version": "1.0.1",
   "type": "module",
-  "packageManager": "pnpm@11.9.0",
   "scripts": {
     "dev": "vite",
     "start-supabase": "vite",
     "start-all": "pnpm run start-supabase && pnpm run dev",
     "build": "tsc -b && vite build",
-    "lint": "oxlint",
+    "lint": "oxlint --type-aware",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check",
     "typecheck": "tsc -b",
     "preview": "vite preview",
     "test": "vitest",
@@ -54,12 +55,15 @@
     "@vitest/coverage-v8": "^5.0.1",
     "dotenv": "^17.4.2",
     "jsdom": "^30.1.0",
+    "oxfmt": "^0.82.0",
     "oxlint": "^1.83.0",
+    "oxlint-tsgolint": "^7.0.2009",
     "supabase": "^2.117.0",
     "tailwindcss": "^4.3.3",
     "tsx": "^4.23.13",
     "typescript": "~6.0.2",
     "vite": "^8.3.0",
     "vitest": "^5.0.1"
-  }
+  },
+  "packageManager": "pnpm@11.9.0"
 }

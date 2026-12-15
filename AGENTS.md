@@ -13,24 +13,25 @@
 
 ## 技術スタック
 
-| カテゴリ | 採用技術 | バージョン目安 |
-|---|---|---|
-| フロントエンド | React | 19 |
-| 言語 | TypeScript | ~6.0 |
-| ビルドツール | Vite | 8 |
-| スタイリング | Tailwind CSS | v4 |
-| UIコンポーネント | shadcn/ui（radix-ui ベース） | — |
-| フォーム | React Hook Form + Zod | — |
-| データフェッチ | TanStack Query (React Query) | v5 |
-| ルーティング | React Router | v8 |
-| グラフ | Recharts | — |
-| バックエンド / DB | Supabase (PostgreSQL) | — |
-| 認証 | Supabase Auth（Google SSO のみ） | — |
-| Linter | oxlint | — |
-| テスト | Vitest | — |
-| パッケージマネージャ | pnpm | — |
-| ツールのバージョン管理 | mise（node / pnpm / gitleaks） | — |
-| 秘密情報の検査 | gitleaks | — |
+| カテゴリ               | 採用技術                         | バージョン目安 |
+| ---------------------- | -------------------------------- | -------------- |
+| フロントエンド         | React                            | 19             |
+| 言語                   | TypeScript                       | ~6.0           |
+| ビルドツール           | Vite                             | 8              |
+| スタイリング           | Tailwind CSS                     | v4             |
+| UIコンポーネント       | shadcn/ui（radix-ui ベース）     | —              |
+| フォーム               | React Hook Form + Zod            | —              |
+| データフェッチ         | TanStack Query (React Query)     | v5             |
+| ルーティング           | React Router                     | v8             |
+| グラフ                 | Recharts                         | —              |
+| バックエンド / DB      | Supabase (PostgreSQL)            | —              |
+| 認証                   | Supabase Auth（Google SSO のみ） | —              |
+| Linter                 | oxlint（`--type-aware`）         | —              |
+| フォーマッター         | oxfmt                            | —              |
+| テスト                 | Vitest                           | —              |
+| パッケージマネージャ   | pnpm                             | —              |
+| ツールのバージョン管理 | mise（node / pnpm / gitleaks）   | —              |
+| 秘密情報の検査         | gitleaks                         | —              |
 
 ---
 
@@ -53,9 +54,9 @@ Supabaseへのクエリはコンポーネント・hookに直書きせず、`api/
 
 ```ts
 // features/bowl-records/domain/bowlRecord.ts
-export function calcWaterAmount(start: number, end: number): number
-export function isAbnormal(start: number, end: number): boolean
-export function isActiveCycle(record: BowlRecord): boolean
+export function calcWaterAmount(start: number, end: number): number;
+export function isAbnormal(start: number, end: number): boolean;
+export function isActiveCycle(record: BowlRecord): boolean;
 ```
 
 `domain/` は `bowl-records` と `visualization` にのみ配置（単純なCRUDの feature には置かない）。
@@ -70,9 +71,7 @@ export function isActiveCycle(record: BowlRecord): boolean
 水皿記録フォームの「進行中サイクルあり/なし」を型で表現し、素朴なif分岐で管理しない。
 
 ```ts
-type BowlFormState =
-  | { mode: "no-active-cycle" }
-  | { mode: "active-cycle"; current: BowlRecord };
+type BowlFormState = { mode: "no-active-cycle" } | { mode: "active-cycle"; current: BowlRecord };
 ```
 
 ### feature ベースのフォルダ構成
@@ -135,12 +134,12 @@ src/
 
 ### テーブル一覧
 
-| テーブル | 用途 |
-|---|---|
-| `public.users` | `auth.users` と1:1対応のアプリ用プロフィール |
-| `public.bowls` | 水皿マスタ（`is_active` で論理削除） |
-| `public.bowl_records` | 水皿ごとの記録サイクル（交換〜次の交換が1レコード） |
-| `public.individual_records` | シリンジ等での個別記録 |
+| テーブル                    | 用途                                                |
+| --------------------------- | --------------------------------------------------- |
+| `public.users`              | `auth.users` と1:1対応のアプリ用プロフィール        |
+| `public.bowls`              | 水皿マスタ（`is_active` で論理削除）                |
+| `public.bowl_records`       | 水皿ごとの記録サイクル（交換〜次の交換が1レコード） |
+| `public.individual_records` | シリンジ等での個別記録                              |
 
 詳細は `docs/table-definitions.md` を参照。
 
@@ -165,10 +164,10 @@ create or replace function private.is_authorized(uid uuid) returns boolean ...
 
 ### トリガー
 
-| トリガー名 | タイミング | 内容 |
-|---|---|---|
-| `on_auth_user_created` | `auth.users` INSERT後 | `public.users` にレコードを自動作成 |
-| `bowl_records_set_updated_at` | `bowl_records` UPDATE前 | `updated_at` を `now()` に更新 |
+| トリガー名                    | タイミング              | 内容                                |
+| ----------------------------- | ----------------------- | ----------------------------------- |
+| `on_auth_user_created`        | `auth.users` INSERT後   | `public.users` にレコードを自動作成 |
+| `bowl_records_set_updated_at` | `bowl_records` UPDATE前 | `updated_at` を `now()` に更新      |
 
 ---
 
@@ -195,15 +194,15 @@ GOOGLE_CLIENT_ID=your-google-client-id
 GOOGLE_CLIENT_SECRET=your-google-client-secret
 ```
 
-| 変数名 | 説明 |
-|---|---|
-| `SUPABASE_URL` | Supabase の API URL |
-| `SUPABASE_PUBLISHABLE_KEY` | publishable（anon）キー |
-| `SUPABASE_SECRET_KEY` | service role（secret）キー。`pnpm seed-users` で使用 |
-| `VITE_SUPABASE_URL` | フロントエンド用 API URL |
-| `VITE_SUPABASE_PUBLISHABLE_KEY` | フロントエンド用 publishable キー |
-| `GOOGLE_CLIENT_ID` | Google Cloud OAuth Client ID（`config.toml` が参照） |
-| `GOOGLE_CLIENT_SECRET` | Google Cloud OAuth Client Secret（`config.toml` が参照） |
+| 変数名                          | 説明                                                     |
+| ------------------------------- | -------------------------------------------------------- |
+| `SUPABASE_URL`                  | Supabase の API URL                                      |
+| `SUPABASE_PUBLISHABLE_KEY`      | publishable（anon）キー                                  |
+| `SUPABASE_SECRET_KEY`           | service role（secret）キー。`pnpm seed-users` で使用     |
+| `VITE_SUPABASE_URL`             | フロントエンド用 API URL                                 |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | フロントエンド用 publishable キー                        |
+| `GOOGLE_CLIENT_ID`              | Google Cloud OAuth Client ID（`config.toml` が参照）     |
+| `GOOGLE_CLIENT_SECRET`          | Google Cloud OAuth Client Secret（`config.toml` が参照） |
 
 ---
 
@@ -212,16 +211,17 @@ GOOGLE_CLIENT_SECRET=your-google-client-secret
 ツールのバージョン（node / pnpm / gitleaks）は `mise.toml` で固定している。初回は `mise install` を実行する。
 lint・型チェック・テストなどの検査は mise のタスクにまとめてあり、CI も同じタスクを使う。
 
-| 目的 | コマンド |
-|---|---|
-| 依存のインストール | `mise run install` |
-| lint | `mise run lint` |
-| 型チェック（テストファイルを含む） | `mise run typecheck` |
-| テスト | `mise run test` |
-| カバレッジ | `mise run coverage` |
-| ビルド | `mise run build` |
+| 目的                                     | コマンド             |
+| ---------------------------------------- | -------------------- |
+| 依存のインストール                       | `mise run install`   |
+| lint と整形チェック                      | `mise run lint`      |
+| 整形                                     | `mise run format`    |
+| 型チェック（テストファイルを含む）       | `mise run typecheck` |
+| テスト                                   | `mise run test`      |
+| カバレッジ                               | `mise run coverage`  |
+| ビルド                                   | `mise run build`     |
 | 秘密情報の検査（現在のブランチの全履歴） | `mise run sec:leaks` |
-| DB の検査（splinter と型定義の一致） | `mise run db:check` |
+| DB の検査（splinter と型定義の一致）     | `mise run db:check`  |
 
 ```bash
 # 開発サーバー起動
@@ -242,8 +242,12 @@ pnpm test:run
 # カバレッジ（計測対象の lines 100%）
 pnpm test:coverage
 
-# Lint
+# Lint（oxlint-tsgolint で型情報を使うルールも検査する）
 pnpm lint
+
+# 整形（oxfmt）と整形チェック
+pnpm format
+pnpm format:check
 
 # 型チェック（tsc -b。テストファイルは tsconfig.test.json で対象にしている）
 pnpm typecheck
@@ -264,11 +268,11 @@ pnpm check-gen-types
 
 ## CI（GitHub Actions）
 
-| ワークフロー | トリガー | 内容 |
-|---|---|---|
-| `.github/workflows/ci.yml` | PR全般 / `main` への push | `lint` / `typecheck` / `test`（カバレッジ込み） / `build` / `secrets`（gitleaks）を別ジョブで並列に実行し、集約ジョブ `check` で結果をまとめる |
-| `.github/workflows/db.yml` | `supabase/**` などを含む PR | ローカル Supabase を起動して `db reset` → `mise run db:check`（`pnpm splinter` と `pnpm check-gen-types`） |
-| `.github/workflows/db-deploy.yml` | `supabase/migrations/**` を含む `main` への push | 承認後に `supabase link` → `supabase db push` でリモートへマイグレーション適用 |
+| ワークフロー                      | トリガー                                         | 内容                                                                                                                                                                             |
+| --------------------------------- | ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `.github/workflows/ci.yml`        | PR全般 / `main` への push                        | `lint`（oxlint と oxfmt の整形チェック） / `typecheck` / `test`（カバレッジ込み） / `build` / `secrets`（gitleaks）を別ジョブで並列に実行し、集約ジョブ `check` で結果をまとめる |
+| `.github/workflows/db.yml`        | `supabase/**` などを含む PR                      | ローカル Supabase を起動して `db reset` → `mise run db:check`（`pnpm splinter` と `pnpm check-gen-types`）                                                                       |
+| `.github/workflows/db-deploy.yml` | `supabase/migrations/**` を含む `main` への push | 承認後に `supabase link` → `supabase db push` でリモートへマイグレーション適用                                                                                                   |
 
 - `db.yml` の型定義チェックがあるため、マイグレーションを変更したら `pnpm gen-types` の結果を必ずコミットする
 - `db-deploy.yml` は GitHub Environment `production` の承認待ちで停止する。Secrets は `SUPABASE_ACCESS_TOKEN` / `SUPABASE_DB_PASSWORD` / `SUPABASE_PROJECT_ID` が必要
@@ -276,7 +280,7 @@ pnpm check-gen-types
 - gitleaks の誤検知は、該当の fingerprint を `.gitleaksignore` に書いて除外する
 - `main` のルールセット「main protection」は `check` だけを必須チェックにしている。`ci.yml` にジョブを追加したら、`check` の `needs` にも加える
 - ワークフローはすべて `jdx/mise-action` でツールを用意し、`mise.toml` のバージョンを使う
-- 依存更新は `.github/dependabot.yml` で週次（minor / patch はグループ化）
+- 依存更新は `.github/dependabot.yml` で週次（minor / patch はグループ化）。oxfmt は 0.x でパッチ更新でも整形結果が変わることがあるため、グループから外して単独の PR にする
 - 依存のバージョンは `package.json` で完全固定せず、`pnpm-lock.yaml`（CI の `--frozen-lockfile`）で固定する
 - Dependabot は `mise.toml` のツールと `package.json` の `packageManager` を更新しない。これらは手動で更新し、pnpm のバージョンは両者で揃える
 
@@ -289,6 +293,15 @@ pnpm check-gen-types
 - 関数コンポーネントのみ使用（クラスコンポーネント禁止）
 - パスエイリアスは `@/` を使用（`src/` にマッピング）
 - `import type` を活用して型インポートを明示する
+
+### Lint / 整形
+
+- 整形は oxfmt の既定値（ダブルクォート、セミコロンあり、1行100文字）に従う。設定は `.oxfmtrc.json`
+- lint は oxlint で、設定は `.oxlintrc.json`。`correctness` カテゴリと、セキュリティ系のルール（`no-new-func`、`react/no-danger`、`react/jsx-no-target-blank` など）をエラーにしている
+- `oxlint-tsgolint` で型情報を使うルールも検査する。`no-floating-promises` / `no-misused-promises` / `await-thenable` がエラーになるので、Promise は `await` するか、待たない理由があれば `void` を付ける
+- 違反はルールを緩めずにコードを直す。テストでは `vi.fn<typeof 関数>()` のように型引数を付け、`if` の中で `expect` しない
+- 生成ファイルの `src/shared/types/database.ts` は lint と整形の対象から外している（`check-gen-types` が生成結果との一致を検査するため）。外部のモック `docs/mock/**` も整形しない
+- 全ファイルを整形しただけのコミットは `.git-blame-ignore-revs` に登録する。手元で `git config blame.ignoreRevsFile .git-blame-ignore-revs` を設定すると、`git blame` がそのコミットを飛ばす
 
 ### Supabase
 
@@ -330,16 +343,16 @@ Issue に紐づく作業では、ブランチ名を `<プレフィックス>/#<i
 
 プレフィックスは作業内容に応じて使い分ける（よく使われるもの）:
 
-| プレフィックス | 用途 |
-|---|---|
-| `feature` | 新機能の追加 |
-| `fix` | バグ修正 |
-| `hotfix` | 本番向けの緊急修正 |
-| `refactor` | 挙動を変えずに内部構造を整理・改善 |
-| `chore` | ビルド設定・依存関係・雑務などプロダクト機能外の変更 |
-| `docs` | ドキュメントのみの変更 |
-| `test` | テストの追加・修正 |
-| `ci` | CI/CD 設定の変更 |
+| プレフィックス | 用途                                                 |
+| -------------- | ---------------------------------------------------- |
+| `feature`      | 新機能の追加                                         |
+| `fix`          | バグ修正                                             |
+| `hotfix`       | 本番向けの緊急修正                                   |
+| `refactor`     | 挙動を変えずに内部構造を整理・改善                   |
+| `chore`        | ビルド設定・依存関係・雑務などプロダクト機能外の変更 |
+| `docs`         | ドキュメントのみの変更                               |
+| `test`         | テストの追加・修正                                   |
+| `ci`           | CI/CD 設定の変更                                     |
 
 例:
 
@@ -369,10 +382,10 @@ git push origin vX.Y.Z
 
 判断の目安:
 
-| 種別 | 使うとき |
-|---|---|
-| `patch` | バグ修正、小さな改善、リファクタなど |
-| `minor` | ユーザー向けの新機能・挙動の追加など |
+| 種別    | 使うとき                                               |
+| ------- | ------------------------------------------------------ |
+| `patch` | バグ修正、小さな改善、リファクタなど                   |
+| `minor` | ユーザー向けの新機能・挙動の追加など                   |
 | `major` | **行わない**（ユーザーから個別に指示があった場合のみ） |
 
 - `pnpm version` は `package.json` の更新・コミット・tag 作成を行う。バージョンコミットは PR のブランチに乗せる
@@ -387,7 +400,7 @@ git push origin vX.Y.Z
 
 ```bash
 mise run build      # ビルドエラーがないことを確認
-mise run lint       # Lint 警告・エラーがないことを確認
+mise run lint       # Lint 警告・エラーがなく、整形済みであることを確認
 mise run typecheck  # テストファイルを含めて型エラーがないことを確認
 mise run coverage   # テストが通り、計測対象の lines 100% を満たすことを確認（CI の test ジョブと同じ）
 ```

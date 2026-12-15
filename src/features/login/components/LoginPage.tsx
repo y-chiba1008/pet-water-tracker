@@ -1,53 +1,51 @@
-import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router'
-import { signInWithGoogle } from '@/features/login/api/authRepository'
-import { useAuth } from '@/features/login/hooks/useAuth'
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router";
+import { signInWithGoogle } from "@/features/login/api/authRepository";
+import { useAuth } from "@/features/login/hooks/useAuth";
 import {
   hasAuthCallbackParams,
   parseAuthCallbackError,
   toLoginErrorMessage,
-} from '@/features/login/lib/authCallbackError'
-import { APP_VERSION } from '@/shared/lib/appVersion'
-import { Button } from '@/components/ui/button'
-import googleGLogoLight from '@/assets/google-g-logo-light.svg'
-import icon from '@/assets/icon.png'
+} from "@/features/login/lib/authCallbackError";
+import { APP_VERSION } from "@/shared/lib/appVersion";
+import { Button } from "@/components/ui/button";
+import googleGLogoLight from "@/assets/google-g-logo-light.svg";
+import icon from "@/assets/icon.png";
 
 function readCallbackErrorMessage(): string | null {
-  const callbackError = parseAuthCallbackError(window.location.href)
-  return callbackError ? toLoginErrorMessage(callbackError) : null
+  const callbackError = parseAuthCallbackError(window.location.href);
+  return callbackError ? toLoginErrorMessage(callbackError) : null;
 }
 
 export function LoginPage() {
-  const navigate = useNavigate()
-  const { sessionError } = useAuth()
-  const [isSubmitting, setIsSubmitting] = useState(false)
-  const [errorMessage, setErrorMessage] = useState<string | null>(
-    readCallbackErrorMessage,
-  )
+  const navigate = useNavigate();
+  const { sessionError } = useAuth();
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(readCallbackErrorMessage);
 
   // 明示的なエラー（OAuthコールバック・ログイン試行）を優先し、
   // なければ初回セッション確認失敗のエラーを表示する
-  const displayErrorMessage = errorMessage ?? sessionError
+  const displayErrorMessage = errorMessage ?? sessionError;
 
   useEffect(() => {
     if (!hasAuthCallbackParams(window.location.href)) {
-      return
+      return;
     }
 
     // LoginPage は認証の初期化完了後に描画されるため、ここで残っている code は
     // 交換に失敗したもの。表示用にメッセージは state に残し、URL からは除去する
-    void navigate('/login', { replace: true })
-  }, [navigate])
+    void navigate("/login", { replace: true });
+  }, [navigate]);
 
   async function handleGoogleLogin() {
-    setIsSubmitting(true)
-    setErrorMessage(null)
+    setIsSubmitting(true);
+    setErrorMessage(null);
 
     try {
-      await signInWithGoogle()
+      await signInWithGoogle();
     } catch {
-      setErrorMessage('ログインに失敗しました。もう一度お試しください。')
-      setIsSubmitting(false)
+      setErrorMessage("ログインに失敗しました。もう一度お試しください。");
+      setIsSubmitting(false);
     }
   }
 
@@ -82,9 +80,7 @@ export function LoginPage() {
             <h1 className="font-heading mb-1 text-[22px] leading-[30px] font-semibold tracking-tight text-[#292524] sm:text-[28px] sm:leading-[36px]">
               猫の飲水量記録
             </h1>
-            <p className="text-sm leading-[22px] text-[#78716C]">
-              日々の飲水量をやさしく見守る
-            </p>
+            <p className="text-sm leading-[22px] text-[#78716C]">日々の飲水量をやさしく見守る</p>
           </div>
 
           <div className="flex w-full flex-col gap-4 rounded-xl border border-[#E7DFD8]/60 bg-white p-6 shadow-[0_12px_32px_-4px_rgba(120,113,108,0.1)]">
@@ -97,13 +93,7 @@ export function LoginPage() {
                 disabled={isSubmitting}
                 onClick={() => void handleGoogleLogin()}
               >
-                <img
-                  src={googleGLogoLight}
-                  alt=""
-                  width={20}
-                  height={20}
-                  className="size-5"
-                />
+                <img src={googleGLogoLight} alt="" width={20} height={20} className="size-5" />
                 Google でログイン
               </Button>
 
@@ -132,5 +122,5 @@ export function LoginPage() {
         </div>
       </div>
     </main>
-  )
+  );
 }

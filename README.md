@@ -7,20 +7,21 @@
 
 ## 技術スタック
 
-| カテゴリ | 採用技術 |
-|---|---|
-| フロントエンド | React 19, TypeScript, Vite |
-| スタイリング | Tailwind CSS v4, shadcn/ui |
-| フォーム | React Hook Form + Zod |
-| データフェッチ | TanStack Query (React Query v5) |
-| ルーティング | React Router v8 |
-| グラフ | Recharts |
-| バックエンド / DB | Supabase (PostgreSQL) |
-| 認証 | Supabase Auth（Google SSO） |
-| Linter | oxlint |
-| テスト | Vitest |
-| パッケージマネージャ | pnpm |
-| ツールのバージョン管理 | mise |
+| カテゴリ               | 採用技術                        |
+| ---------------------- | ------------------------------- |
+| フロントエンド         | React 19, TypeScript, Vite      |
+| スタイリング           | Tailwind CSS v4, shadcn/ui      |
+| フォーム               | React Hook Form + Zod           |
+| データフェッチ         | TanStack Query (React Query v5) |
+| ルーティング           | React Router v8                 |
+| グラフ                 | Recharts                        |
+| バックエンド / DB      | Supabase (PostgreSQL)           |
+| 認証                   | Supabase Auth（Google SSO）     |
+| Linter                 | oxlint                          |
+| フォーマッター         | oxfmt                           |
+| テスト                 | Vitest                          |
+| パッケージマネージャ   | pnpm                            |
+| ツールのバージョン管理 | mise                            |
 
 ---
 
@@ -75,33 +76,35 @@ GOOGLE_CLIENT_ID=your-google-client-id
 GOOGLE_CLIENT_SECRET=your-google-client-secret
 ```
 
-| 変数名 | 説明 |
-|---|---|
-| `SUPABASE_URL` | Supabase の API URL。ローカルは `supabase start` 実行後に表示される URL |
-| `SUPABASE_PUBLISHABLE_KEY` | publishable（anon）キー。ローカルは `supabase start` 実行後に表示される値 |
-| `SUPABASE_SECRET_KEY` | service role（secret）キー。`pnpm seed-users` で使用 |
-| `VITE_SUPABASE_URL` | フロントエンド用。通常は `SUPABASE_URL` と同じ |
-| `VITE_SUPABASE_PUBLISHABLE_KEY` | フロントエンド用。通常は `SUPABASE_PUBLISHABLE_KEY` と同じ |
-| `GOOGLE_CLIENT_ID` | Google Cloud OAuth の Client ID（`supabase/config.toml` が参照） |
-| `GOOGLE_CLIENT_SECRET` | Google Cloud OAuth の Client Secret（`supabase/config.toml` が参照） |
+| 変数名                          | 説明                                                                      |
+| ------------------------------- | ------------------------------------------------------------------------- |
+| `SUPABASE_URL`                  | Supabase の API URL。ローカルは `supabase start` 実行後に表示される URL   |
+| `SUPABASE_PUBLISHABLE_KEY`      | publishable（anon）キー。ローカルは `supabase start` 実行後に表示される値 |
+| `SUPABASE_SECRET_KEY`           | service role（secret）キー。`pnpm seed-users` で使用                      |
+| `VITE_SUPABASE_URL`             | フロントエンド用。通常は `SUPABASE_URL` と同じ                            |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | フロントエンド用。通常は `SUPABASE_PUBLISHABLE_KEY` と同じ                |
+| `GOOGLE_CLIENT_ID`              | Google Cloud OAuth の Client ID（`supabase/config.toml` が参照）          |
+| `GOOGLE_CLIENT_SECRET`          | Google Cloud OAuth の Client Secret（`supabase/config.toml` が参照）      |
 
 ---
 
 ## スクリプト一覧
 
-| コマンド | 内容 |
-|---|---|
-| `pnpm dev` | 開発サーバー起動 |
-| `pnpm build` | プロダクションビルド |
-| `pnpm preview` | ビルド結果をプレビュー |
-| `pnpm test` | Vitest をウォッチモードで実行 |
-| `pnpm test:run` | Vitest を1回実行 |
-| `pnpm lint` | oxlint でLintチェック |
-| `pnpm typecheck` | tsc で型チェック（テストファイルを含む） |
-| `pnpm seed-users` | 許可ユーザーを Admin API で事前作成 |
-| `pnpm splinter` | [splinter](https://github.com/supabase/splinter) でDBアドバイスを確認 |
+| コマンド            | 内容                                                                  |
+| ------------------- | --------------------------------------------------------------------- |
+| `pnpm dev`          | 開発サーバー起動                                                      |
+| `pnpm build`        | プロダクションビルド                                                  |
+| `pnpm preview`      | ビルド結果をプレビュー                                                |
+| `pnpm test`         | Vitest をウォッチモードで実行                                         |
+| `pnpm test:run`     | Vitest を1回実行                                                      |
+| `pnpm lint`         | oxlint でLintチェック（型情報を使うルールを含む）                     |
+| `pnpm format`       | oxfmt で整形                                                          |
+| `pnpm format:check` | oxfmt で整形済みかを確認                                              |
+| `pnpm typecheck`    | tsc で型チェック（テストファイルを含む）                              |
+| `pnpm seed-users`   | 許可ユーザーを Admin API で事前作成                                   |
+| `pnpm splinter`     | [splinter](https://github.com/supabase/splinter) でDBアドバイスを確認 |
 
-mise のタスク（`mise run lint`、`mise run typecheck`、`mise run test`、`mise run coverage`、`mise run build`、`mise run sec:leaks`、`mise run db:check`）からも同じ検査を実行できます。CI も mise のタスクを使います。一覧は `mise tasks` で確認できます。
+mise のタスク（`mise run lint`（lint と整形チェック）、`mise run format`、`mise run typecheck`、`mise run test`、`mise run coverage`、`mise run build`、`mise run sec:leaks`、`mise run db:check`）からも同じ検査を実行できます。CI も mise のタスクを使います。一覧は `mise tasks` で確認できます。
 
 ---
 

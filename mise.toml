@@ -15,8 +15,12 @@ description = "開発サーバを起動"
 run = "pnpm dev"
 
 [tasks.lint]
-description = "oxlint の lint"
-run = "pnpm lint"
+description = "oxlint の lint（型情報を使うルールを含む）と oxfmt の整形チェック"
+run = ["pnpm lint", "pnpm format:check"]
+
+[tasks.format]
+description = "oxfmt で整形"
+run = "pnpm format"
 
 [tasks.typecheck]
 description = "tsc の型チェック（テストファイルと設定ファイルを含む）"

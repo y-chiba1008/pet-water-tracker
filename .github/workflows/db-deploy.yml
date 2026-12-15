@@ -4,8 +4,8 @@ on:
   push:
     branches: [main]
     paths:
-      - 'supabase/migrations/**'
-      - '.github/workflows/db-deploy.yml'
+      - "supabase/migrations/**"
+      - ".github/workflows/db-deploy.yml"
 
 permissions:
   contents: read

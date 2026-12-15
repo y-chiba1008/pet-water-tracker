@@ -38,9 +38,9 @@ src/features/bowl-records/api/bowlRecordRepository.ts
 
 ```ts
 // domain/bowlRecord.ts
-export function calcWaterAmount(start: number, end: number): number
-export function isAbnormal(start: number, end: number): boolean
-export function isActiveCycle(record: BowlRecord): boolean
+export function calcWaterAmount(start: number, end: number): number;
+export function isAbnormal(start: number, end: number): boolean;
+export function isActiveCycle(record: BowlRecord): boolean;
 ```
 
 日別集計では、**データが存在しない日は 0ml として扱う**。
@@ -62,9 +62,7 @@ Repositoryをラップし、コンポーネントからは `useActiveCycle(bowlI
 水皿記録画面の「進行中サイクルあり/なし」を素朴なif分岐で管理せず、型で状態を表現する。
 
 ```ts
-type BowlFormState =
-  | { mode: "no-active-cycle" }
-  | { mode: "active-cycle"; current: BowlRecord };
+type BowlFormState = { mode: "no-active-cycle" } | { mode: "active-cycle"; current: BowlRecord };
 ```
 
 **理由**：入力可能項目の切り替えロジックがコンポーネント側に散らばらず、TypeScriptの網羅性チェックで漏れを防げる。
