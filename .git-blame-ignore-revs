@@ -1,0 +1,5 @@
+# git blame で無視するコミット（整形だけのコミットなど）
+# 手元で git config blame.ignoreRevsFile .git-blame-ignore-revs を設定すると有効になる
+
+# [#87]style: oxfmt で全ファイルを整形
+89fc2724b8b3b45b193510b639a2cc9f7403482b
