@@ -18,6 +18,7 @@ export function getAvatarUrl(user: User | null | undefined): string | undefined 
   const fromMetadata = pickAvatarUrl(user.user_metadata);
   if (fromMetadata) return fromMetadata;
 
+  // Stryker disable next-line ArrayDeclaration: identities がないときのフォールバックの中身は、参照されても URL が取れず結果が同じ
   for (const identity of user.identities ?? []) {
     const fromIdentity = pickAvatarUrl(identity.identity_data);
     if (fromIdentity) return fromIdentity;

@@ -49,6 +49,20 @@ describe("formatElapsedLabel", () => {
     expect(formatElapsedLabel(new Date("2026-09-21T12:00:00").toISOString(), now)).toBe("1分");
   });
 
+  it("switches from minutes to hours at exactly 60 minutes", () => {
+    const now = new Date("2026-09-21T12:00:00");
+    expect(formatElapsedLabel(new Date("2026-09-21T11:01:00").toISOString(), now)).toBe("59分");
+    expect(formatElapsedLabel(new Date("2026-09-21T11:00:00").toISOString(), now)).toBe("1時間");
+  });
+
+  it("switches from hours to days at exactly 24 hours", () => {
+    const now = new Date("2026-09-21T12:00:00");
+    expect(formatElapsedLabel(new Date("2026-09-20T12:01:00").toISOString(), now)).toBe(
+      "23時間59分",
+    );
+    expect(formatElapsedLabel(new Date("2026-09-20T12:00:00").toISOString(), now)).toBe("1日");
+  });
+
   it("includes remaining minutes when hours are not exact", () => {
     const now = new Date("2026-09-21T12:30:00");
     expect(formatElapsedLabel(new Date("2026-09-21T10:00:00").toISOString(), now)).toBe(

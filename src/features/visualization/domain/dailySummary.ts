@@ -30,6 +30,7 @@ export type IndividualRecordForSummary = {
 
 /** ISO 日時をローカル日付キー (yyyy-MM-dd) に変換する */
 export function toLocalDateKey(isoOrDate: string | Date): string {
+  // Stryker disable next-line ConditionalExpression,EqualityOperator,StringLiteral: date-fns の format は文字列も受けるため、分岐を変えても結果が同じ
   const date = typeof isoOrDate === "string" ? new Date(isoOrDate) : isoOrDate;
   return format(date, "yyyy-MM-dd");
 }
@@ -112,7 +113,9 @@ export function getSummaryFetchRange(
   const chart = getChartRange(now);
   const month = getMonthRange(calendarYear, calendarMonth);
   return {
+    // Stryker disable next-line EqualityOperator: 開始が同じ日時なら、どちらを選んでも同じ値
     start: chart.start < month.start ? chart.start : month.start,
+    // Stryker disable next-line EqualityOperator: 終了が同じ日時なら、どちらを選んでも同じ値
     end: chart.end > month.end ? chart.end : month.end,
   };
 }
@@ -190,8 +193,11 @@ export function calcSeriesExtremes(series: DailyAmount[]): { maxMl: number; minM
 
   let maxMl = series[0].amountMl;
   let minMl = series[0].amountMl;
+  // Stryker disable next-line MethodExpression: 先頭を比較に含めても、最大・最小の結果は変わらない
   for (const day of series.slice(1)) {
+    // Stryker disable next-line EqualityOperator: 同じ値で置き換えても、最大の結果は変わらない
     if (day.amountMl > maxMl) maxMl = day.amountMl;
+    // Stryker disable next-line EqualityOperator: 同じ値で置き換えても、最小の結果は変わらない
     if (day.amountMl < minMl) minMl = day.amountMl;
   }
   return { maxMl, minMl };
@@ -208,7 +214,9 @@ export function findLatestRecordedAt(records: TimestampedRecord[]): string | nul
 
   for (const record of records) {
     const ms = new Date(record.at).getTime();
+    // Stryker disable next-line ConditionalExpression: NaN は後続の比較（ms > latestMs）で必ず false になるため、飛ばさなくても結果が同じ
     if (Number.isNaN(ms)) continue;
+    // Stryker disable next-line EqualityOperator: 同じ時刻が複数あるときだけ差が出るが、どちらを返しても同じ時刻を指す
     if (ms > latestMs) {
       latestMs = ms;
       latest = record.at;

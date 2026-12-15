@@ -139,6 +139,7 @@ describe("isCurrentYearMonth / isFutureYearMonth", () => {
 
   it("detects the current month", () => {
     expect(isCurrentYearMonth(2026, 9, now)).toBe(true);
+    expect(isCurrentYearMonth(2025, 9, now)).toBe(false);
     expect(isCurrentYearMonth(2026, 8, now)).toBe(false);
   });
 
@@ -164,6 +165,16 @@ describe("calcMonthStats", () => {
     expect(calcMonthStats(totals, 2026, 9, now)).toEqual({
       averageMl: 30,
       recordedDays: 2,
+    });
+  });
+
+  it("uses the 1st as a one-day month so far", () => {
+    const totals = new Map([["2026-09-01", 120]]);
+    const now = new Date(2026, 8, 1, 9, 0);
+
+    expect(calcMonthStats(totals, 2026, 9, now)).toEqual({
+      averageMl: 120,
+      recordedDays: 1,
     });
   });
 
@@ -216,6 +227,17 @@ describe("calcSeriesExtremes", () => {
         { date: "2026-09-03", amountMl: 175 },
       ]),
     ).toEqual({ maxMl: 175, minMl: 30 });
+  });
+
+  it("finds the max and min when they are not at the ends of the series", () => {
+    expect(
+      calcSeriesExtremes([
+        { date: "2026-09-01", amountMl: 100 },
+        { date: "2026-09-02", amountMl: 300 },
+        { date: "2026-09-03", amountMl: 50 },
+        { date: "2026-09-04", amountMl: 200 },
+      ]),
+    ).toEqual({ maxMl: 300, minMl: 50 });
   });
 
   it("returns null when all days are zero", () => {

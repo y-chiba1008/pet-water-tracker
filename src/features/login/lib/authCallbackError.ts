@@ -8,6 +8,7 @@ export type AuthCallbackError = {
 export function parseAuthCallbackError(href: string): AuthCallbackError | null {
   const url = new URL(href);
   const fromSearch = url.searchParams;
+  // Stryker disable next-line StringLiteral: url.hash は空か # で始まるため、判定を変えても結果が同じ
   const fromHash = new URLSearchParams(url.hash.startsWith("#") ? url.hash.slice(1) : url.hash);
 
   const error = fromSearch.get("error") ?? fromHash.get("error");
@@ -28,7 +29,9 @@ export function hasAuthCallbackParams(href: string): boolean {
 
 /** コールバックエラーをログイン画面向けの文言に変換する */
 export function toLoginErrorMessage(callbackError: AuthCallbackError): string {
+  // Stryker disable next-line StringLiteral: フォールバックの空文字は、どの判定とも一致しない値で置き換えても結果が同じ
   const code = (callbackError.errorCode ?? "").toLowerCase();
+  // Stryker disable next-line StringLiteral: フォールバックの空文字は、どの判定とも一致しない値で置き換えても結果が同じ
   const description = (callbackError.errorDescription ?? "").toLowerCase();
 
   if (code === "signup_disabled" || code === "422" || description.includes("signups not allowed")) {
