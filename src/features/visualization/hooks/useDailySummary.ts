@@ -1,5 +1,4 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { format } from "date-fns";
 import { fetchSummaryRecords } from "@/features/visualization/api/summaryRepository";
 import {
   aggregateDailyAmounts,
@@ -15,6 +14,8 @@ import {
 export const dailySummaryQueryKey = ["visualization", "daily-summary"] as const;
 
 export type DailySummaryViewModel = {
+  /** 集計の基準にした現在日時。画面の「今日」の判定にもこの値を使う */
+  today: Date;
   dailyAmounts: Map<string, number>;
   todayAmountMl: number;
   latestRecordedAt: string | null;
@@ -62,6 +63,7 @@ function buildViewModel(
   ]);
 
   return {
+    today: now,
     dailyAmounts,
     todayAmountMl: dailyAmounts.get(toLocalDateKey(now)) ?? 0,
     latestRecordedAt,
@@ -73,10 +75,10 @@ function buildViewModel(
 }
 
 export function useDailySummary(calendarYear: number, calendarMonth: number) {
-  const todayKey = format(new Date(), "yyyy-MM-dd");
-
+  // 描画中に現在日時を取得しない（react/purity）。日付が変わったあとは、
+  // staleTime を過ぎた再取得（画面のフォーカス・再表示時）で queryFn が新しい now で集計し直す
   return useQuery({
-    queryKey: [...dailySummaryQueryKey, todayKey, calendarYear, calendarMonth],
+    queryKey: [...dailySummaryQueryKey, calendarYear, calendarMonth],
     queryFn: async () => {
       const now = new Date();
       const fetchRange = getSummaryFetchRange(now, calendarYear, calendarMonth);

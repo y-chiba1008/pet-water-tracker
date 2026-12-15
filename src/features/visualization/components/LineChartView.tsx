@@ -18,7 +18,7 @@ type ChartPoint = {
 type LineChartViewProps = {
   series: ChartPoint[];
   extremes: { maxMl: number; minMl: number } | null;
-  today?: Date;
+  today: Date;
 };
 
 function parseLocalDateKey(dateKey: string): Date {
@@ -34,7 +34,7 @@ function formatAxisDate(dateKey: string, today: Date): string {
   return format(date, "M/d");
 }
 
-export function LineChartView({ series, extremes, today = new Date() }: LineChartViewProps) {
+export function LineChartView({ series, extremes, today }: LineChartViewProps) {
   const chartData = series.map((point) => ({
     ...point,
     label: formatAxisDate(point.date, today),
