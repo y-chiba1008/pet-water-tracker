@@ -10,7 +10,7 @@ import {
   max as maxDate,
   min as minDate,
 } from "date-fns";
-import { calcWaterAmount } from "@/features/bowl-records/domain/bowlRecord";
+import { calcWaterAmount, isAbnormal } from "@/features/bowl-records/domain/bowlRecord";
 
 export type DailyAmount = {
   /** ローカル日付キー (yyyy-MM-dd) */
@@ -37,6 +37,7 @@ export function toLocalDateKey(isoOrDate: string | Date): string {
 /**
  * 水皿記録（終了日）と個別記録を日別に合算する。
  * 進行中サイクル（呼び出し側で除外）は含めない。
+ * 終了容量が開始容量より大きい異常値は、水皿記録フォームの表示と同じく 0ml として扱う。
  */
 export function aggregateDailyAmounts(
   bowlRecords: CompletedBowlRecordForSummary[],
@@ -46,7 +47,9 @@ export function aggregateDailyAmounts(
 
   for (const record of bowlRecords) {
     const key = toLocalDateKey(record.end_time);
-    const amount = calcWaterAmount(record.start_amount_ml, record.end_amount_ml);
+    const amount = isAbnormal(record.start_amount_ml, record.end_amount_ml)
+      ? 0
+      : calcWaterAmount(record.start_amount_ml, record.end_amount_ml);
     totals.set(key, (totals.get(key) ?? 0) + amount);
   }
 

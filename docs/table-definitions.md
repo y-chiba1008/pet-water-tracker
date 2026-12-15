@@ -66,6 +66,13 @@ CREATE UNIQUE INDEX bowl_records_active_cycle_idx
 
 同一水皿に対して進行中サイクルが同時に2件以上存在することをDB側で防止する。
 
+- **CHECK 制約**（クライアントの検証と同じ範囲をDB側でも強制する）:
+  - `bowl_records_start_amount_ml_range`: `start_amount_ml` は 0〜5000
+  - `bowl_records_end_amount_ml_range`: `end_amount_ml` は 0 以上かつ `start_amount_ml` 以下
+  - `bowl_records_end_time_after_start`: `end_time >= start_time`
+  - `bowl_records_end_columns_consistent`: `end_time` / `end_amount_ml` / `end_recorded_by` は3つそろって NULL（進行中）か、3つそろって値がある（完了）
+- **列単位の UPDATE 権限**: `authenticated` が更新できる列は `end_time` / `end_amount_ml` / `end_recorded_by` のみ（`bowl_id` や `start_*` は書き換えられない。`updated_at` はトリガーが設定する）
+
 ### 書き込みの方法
 
 - 終了記録の追記（片付け）は、`end_time IS NULL` を条件にした UPDATE で行う。0件なら、他の人が先に終了した競合として扱う
@@ -90,6 +97,7 @@ CREATE UNIQUE INDEX bowl_records_active_cycle_idx
 
 - 主キー: `id`
 - 外部キー: `recorded_by` → `users.id`
+- CHECK 制約 `individual_records_amount_ml_range`: `amount_ml` は 1〜500
 
 ---
 
@@ -100,6 +108,7 @@ CREATE UNIQUE INDEX bowl_records_active_cycle_idx
 - 対象日の `bowl_records`（`end_time` の日付が対象日のもの）の `start_amount_ml - end_amount_ml` の合計
 - 対象日の `individual_records`（`recorded_at` の日付が対象日のもの）の `amount_ml` の合計
 - 上記2つの合計値が日別飲水量
+- `end_amount_ml` が `start_amount_ml` より大きい異常値は 0ml として扱う（CHECK 制約で登録できないが、集計側でも負の値を足さない）
 
 ---
 
