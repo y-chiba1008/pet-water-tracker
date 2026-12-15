@@ -77,6 +77,8 @@ test("bowl exchange is saved, and a stale screen shows the conflict message", as
   await page.getByRole("button", { name: "記録を保存する" }).click();
   await expect.poll(textOf(page.getByRole("alert"))).toContain("ほかの人が先に記録しました。");
   await expect.poll(textOf(page.getByRole("button", { name: /リビング/ }))).toContain("待機中");
+  // 読み直しでフォームが作り直されても、フォーカスは body に落ちずフォームの領域に戻る
+  await expect.poll(() => page.evaluate(() => document.activeElement !== document.body)).toBe(true);
 
   const { data: records } = await admin
     .from("bowl_records")

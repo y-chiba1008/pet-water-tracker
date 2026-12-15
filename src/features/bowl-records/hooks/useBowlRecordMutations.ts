@@ -4,6 +4,7 @@ import {
   insertStartRecord,
   updateEndRecord,
 } from "@/features/bowl-records/api/bowlRecordRepository";
+import { BowlRecordConflictError } from "@/features/bowl-records/lib/bowlRecordErrors";
 import type {
   CompleteCycleAndStartNextInput,
   InsertStartRecordInput,
@@ -18,15 +19,30 @@ async function invalidateBowlRecordQueries(queryClient: ReturnType<typeof useQue
   ]);
 }
 
+/**
+ * 保存に成功したとき、またはほかの人の記録と競合して失敗したときに、記録を読み直す。
+ * 通信エラーなどの失敗では読み直さない。読み直しも失敗すると取得失敗の表示に切り替わり、
+ * 入力中のフォームが消えるため
+ */
+function invalidateOnSuccessOrConflict(queryClient: ReturnType<typeof useQueryClient>) {
+  return {
+    onSuccess: async () => {
+      await invalidateBowlRecordQueries(queryClient);
+    },
+    onError: async (error: Error) => {
+      if (error instanceof BowlRecordConflictError) {
+        await invalidateBowlRecordQueries(queryClient);
+      }
+    },
+  };
+}
+
 export function useInsertStartRecord() {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: (input: InsertStartRecordInput) => insertStartRecord(input),
-    // 失敗したときも、ほかの人の記録を反映するため再取得する
-    onSettled: async () => {
-      await invalidateBowlRecordQueries(queryClient);
-    },
+    ...invalidateOnSuccessOrConflict(queryClient),
   });
 }
 
@@ -35,10 +51,7 @@ export function useUpdateEndRecord() {
 
   return useMutation({
     mutationFn: (input: UpdateEndRecordInput) => updateEndRecord(input),
-    // 失敗したときも、ほかの人の記録を反映するため再取得する
-    onSettled: async () => {
-      await invalidateBowlRecordQueries(queryClient);
-    },
+    ...invalidateOnSuccessOrConflict(queryClient),
   });
 }
 
@@ -47,9 +60,6 @@ export function useCompleteCycleAndStartNext() {
 
   return useMutation({
     mutationFn: (input: CompleteCycleAndStartNextInput) => completeCycleAndStartNext(input),
-    // 失敗したときも、ほかの人の記録を反映するため再取得する
-    onSettled: async () => {
-      await invalidateBowlRecordQueries(queryClient);
-    },
+    ...invalidateOnSuccessOrConflict(queryClient),
   });
 }

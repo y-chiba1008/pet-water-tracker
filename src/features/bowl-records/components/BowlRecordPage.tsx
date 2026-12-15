@@ -11,7 +11,10 @@ import {
   useInsertStartRecord,
   useUpdateEndRecord,
 } from "@/features/bowl-records/hooks/useBowlRecordMutations";
-import { getBowlRecordSaveErrorMessage } from "@/features/bowl-records/lib/bowlRecordErrors";
+import {
+  BowlRecordConflictError,
+  getBowlRecordSaveErrorMessage,
+} from "@/features/bowl-records/lib/bowlRecordErrors";
 import { dateTimeLocalToIso } from "@/shared/lib/dateTime";
 import type {
   ActiveCycleFormValues,
@@ -98,6 +101,14 @@ export function BowlRecordPage() {
   const isLoading = bowlsLoading || cyclesLoading;
   const isError = bowlsError || cyclesError;
 
+  function handleSaveError(error: unknown) {
+    // 競合のときは最新の状態を読み直してフォームが作り直されるため、フォーカスをフォームの領域へ戻す
+    if (error instanceof BowlRecordConflictError) {
+      restoreFocusToFormArea();
+    }
+    setFormError(getBowlRecordSaveErrorMessage(error));
+  }
+
   async function handleNoActiveCycleSubmit(values: NoActiveCycleFormValues) {
     if (!user || !effectiveBowlId) {
       return;
@@ -116,7 +127,7 @@ export function BowlRecordPage() {
       restoreFocusToFormArea();
       setSuccessMessage("給水を開始しました。");
     } catch (error) {
-      setFormError(getBowlRecordSaveErrorMessage(error));
+      handleSaveError(error);
     }
   }
 
@@ -154,7 +165,7 @@ export function BowlRecordPage() {
       restoreFocusToFormArea();
       setSuccessMessage("水皿の交換を記録しました。");
     } catch (error) {
-      setFormError(getBowlRecordSaveErrorMessage(error));
+      handleSaveError(error);
     }
   }
 
