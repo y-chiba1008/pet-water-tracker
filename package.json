@@ -10,6 +10,7 @@
     "start-all": "pnpm run start-supabase && pnpm run dev",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
+    "typecheck": "tsc -b",
     "preview": "vite preview",
     "test": "vitest",
     "test:run": "vitest run",
