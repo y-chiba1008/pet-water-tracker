@@ -21,7 +21,7 @@ type CalendarViewProps = {
   onPrevMonth: () => void;
   onNextMonth: () => void;
   onGoToCurrentMonth: () => void;
-  today?: Date;
+  today: Date;
 };
 
 const WEEKDAY_LABELS = ["日", "月", "火", "水", "木", "金", "土"] as const;
@@ -39,7 +39,7 @@ export function CalendarView({
   onPrevMonth,
   onNextMonth,
   onGoToCurrentMonth,
-  today = new Date(),
+  today,
 }: CalendarViewProps) {
   const monthStart = startOfMonth(new Date(year, month - 1, 1));
   const monthEnd = endOfMonth(monthStart);

@@ -14,13 +14,23 @@ describe("bowlFormSchema", () => {
     expect(result.data?.name).toBe("寝室");
   });
 
-  it("rejects empty names", () => {
+  it("rejects empty names with a message", () => {
     const result = bowlFormSchema.safeParse({ name: "   " });
     expect(result.success).toBe(false);
+    expect(result.error?.issues.map((issue) => issue.message)).toEqual([
+      "水皿の名前を入力してください。",
+    ]);
   });
 
-  it("rejects names longer than 40 characters", () => {
+  it("rejects names longer than 40 characters with a message", () => {
     const result = bowlFormSchema.safeParse({ name: "あ".repeat(41) });
     expect(result.success).toBe(false);
+    expect(result.error?.issues.map((issue) => issue.message)).toEqual([
+      "40文字以内で入力してください。",
+    ]);
+  });
+
+  it("accepts a name of exactly 40 characters", () => {
+    expect(bowlFormSchema.safeParse({ name: "あ".repeat(40) }).success).toBe(true);
   });
 });

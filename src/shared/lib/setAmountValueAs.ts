@@ -1,9 +1,5 @@
 /** number input の空欄 / NaN を undefined に揃える */
 export function setAmountValueAs(value: unknown): number | undefined {
-  if (value === "" || value === null || value === undefined) {
-    return undefined;
-  }
-
   if (typeof value === "number") {
     return Number.isNaN(value) ? undefined : value;
   }

@@ -79,6 +79,31 @@ describe("createIndividualRecordFormSchema", () => {
     ]);
   });
 
+  it.each([
+    ["undefined", undefined, "飲水量を入力してください。"],
+    ["a decimal", 1.5, "整数で入力してください。"],
+    ["zero", 0, "1ml以上で入力してください。"],
+    ["over the limit", 501, "500ml以下で入力してください。"],
+  ])("reports the amount message for %s", (_label, amountMl, message) => {
+    const schema = createIndividualRecordFormSchema({ now });
+    const result = schema.safeParse({ recordedAt: "2026-09-22T10:00", amountMl });
+    expect(result.error?.issues.map((issue) => issue.message)).toEqual([message]);
+  });
+
+  it("accepts the amount limits of 1 and 500", () => {
+    const schema = createIndividualRecordFormSchema({ now });
+    expect(schema.safeParse({ recordedAt: "2026-09-22T10:00", amountMl: 1 }).success).toBe(true);
+    expect(schema.safeParse({ recordedAt: "2026-09-22T10:00", amountMl: 500 }).success).toBe(true);
+  });
+
+  it("reports the message for an empty datetime", () => {
+    const schema = createIndividualRecordFormSchema({ now });
+    const result = schema.safeParse({ recordedAt: "", amountMl: 15 });
+    expect(result.error?.issues.map((issue) => issue.message)).toContain(
+      "日時を入力してください。",
+    );
+  });
+
   it("rejects empty or invalid datetime", () => {
     const schema = createIndividualRecordFormSchema({ now });
 
