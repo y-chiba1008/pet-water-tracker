@@ -2,19 +2,21 @@
 
 ## 1. 全体構成
 
-| 部分 | ホスティング先 | 備考 |
-|---|---|---|
-| フロントエンド（Vite + React） | Render（Static Site） | GitHub連携で自動デプロイ |
-| バックエンド | Supabase（マネージドサービス） | サーバーのデプロイは不要。プロジェクトのセットアップのみ |
+| 部分                           | ホスティング先                 | 備考                                                     |
+| ------------------------------ | ------------------------------ | -------------------------------------------------------- |
+| フロントエンド（Vite + React） | Render（Static Site）          | GitHub連携で自動デプロイ                                 |
+| バックエンド                   | Supabase（マネージドサービス） | サーバーのデプロイは不要。プロジェクトのセットアップのみ |
 
 ---
 
 ## 2. Supabase側のセットアップ
 
 ### 2.1 プロジェクト作成
+
 - Supabaseダッシュボードで新規プロジェクトを作成（リージョン: 東京 `ap-northeast-1`）
 
 ### 2.2 マイグレーション適用
+
 ローカルの`supabase-cli`でスキーマ管理している内容（テーブル定義・`is_authorized`関数・RLSポリシー・部分ユニークインデックス）をリモートに反映する。
 
 ```bash
@@ -38,20 +40,20 @@ supabase db push
    - **Allow administrators to bypass** はオフにする（承認をスキップできてしまうため）
 3. 同じ Environment の画面で **Environment secrets** として以下を登録する
 
-| Secret | 取得元 |
-|---|---|
-| `SUPABASE_ACCESS_TOKEN` | Supabaseダッシュボード → Account → Access Tokens で発行 |
-| `SUPABASE_DB_PASSWORD` | プロジェクト作成時に設定したDBパスワード |
-| `SUPABASE_PROJECT_ID` | プロジェクトのReference ID（Project Settings → General） |
+| Secret                  | 取得元                                                   |
+| ----------------------- | -------------------------------------------------------- |
+| `SUPABASE_ACCESS_TOKEN` | Supabaseダッシュボード → Account → Access Tokens で発行  |
+| `SUPABASE_DB_PASSWORD`  | プロジェクト作成時に設定したDBパスワード                 |
+| `SUPABASE_PROJECT_ID`   | プロジェクトのReference ID（Project Settings → General） |
 
 `SUPABASE_ACCESS_TOKEN` にスコープ付きトークン（`sbp_fc` で始まる）を使う場合、権限が足りないと `supabase link` が 403 `Your account does not have the necessary privileges to access this endpoint.` で失敗する。Resource access は Project スコープで対象プロジェクトのみ選べばよく、権限は `link` が呼ぶ以下のエンドポイント分を Read で付ける。
 
-| エンドポイント | 必要な権限（Read） |
-|---|---|
-| `GET /v1/projects/{ref}` | Project Settings |
-| `GET /v1/projects/{ref}/api-keys` | API Keys / API Key Secrets |
-| `GET /v1/projects/{ref}/config/storage` | Storage Config |
-| `GET /v1/projects/{ref}/config/database/pooler` | Connection Pooling |
+| エンドポイント                                  | 必要な権限（Read）         |
+| ----------------------------------------------- | -------------------------- |
+| `GET /v1/projects/{ref}`                        | Project Settings           |
+| `GET /v1/projects/{ref}/api-keys`               | API Keys / API Key Secrets |
+| `GET /v1/projects/{ref}/config/storage`         | Storage Config             |
+| `GET /v1/projects/{ref}/config/database/pooler` | Connection Pooling         |
 
 `migration list` と `db push` は Management API を使わず `SUPABASE_DB_PASSWORD` でPostgresに直接接続するため、追加の権限は不要。CLIのバージョンアップで参照先が増える可能性があるので、権限を絞ったトークンはSecretに入れる前に下記の手順でローカル検証しておくとよい。
 
@@ -76,6 +78,7 @@ Repository secrets ではなく Environment secrets に置くこと。Environmen
 これでマージ後にワークフローが承認待ちで停止し、Actions画面から **Review deployments → Approve and deploy** を押すと適用される。
 
 ### 2.3 Google OAuth設定
+
 1. Google Cloud ConsoleでOAuthクライアントID（ウェブアプリケーション種別）を作成
 2. 承認済みリダイレクトURIに以下を登録
    ```
@@ -85,18 +88,22 @@ Repository secrets ではなく Environment secrets に置くこと。Environmen
    - ローカルの`config.toml`は`client_id = "env(GOOGLE_CLIENT_ID)"`のように環境変数参照になっているが、これは**ローカル用**。`supabase config push`を使わない運用のため、本番はダッシュボードに直接値を入力する必要がある
 
 ### 2.4 新規サインアップの禁止
+
 - Authentication → Settings で **"Allow new user signups"** をオフにする
 - ローカルの`config.toml`では`enable_signup = false`になっているが、これはローカル環境にのみ適用されるため、本番ダッシュボードでも同様に設定する必要がある
 
 ### 2.5 Emailプロバイダの無効化（推奨）
+
 - Google SSOのみを使う設計のため、Authentication → Providers → Email を無効化しておく
 - `config.toml`では`[auth.email] enable_signup = true`となっており、トップレベルの`enable_signup = false`と矛盾した設定になっている（実害はないが紛らわしいので、本番ではEmailプロバイダごと切ってしまうのが安全）
 
 ### 2.6 ユーザー2名を手動作成
+
 - Authentication → Users から、事前登録する2名分を手動作成
 - `users`テーブルへの連携（トリガー、または手動insert）も忘れずに行う
 
 ### 2.7 Leaked Password Protection（今回は対応しない）
+
 - Supabaseの警告 `auth_leaked_password_protection` として表示される項目
 - 有料プランが必要そうなため、今回は対応をスルーする方針
 - Google SSOのみの運用であればパスワード認証自体を使わないため、実害としての優先度はもともと低い
@@ -106,6 +113,7 @@ Repository secrets ではなく Environment secrets に置くこと。Environmen
 ## 3. フロントエンドのデプロイ（Render）
 
 ### 3.1 サービス作成
+
 1. Renderダッシュボードで **New → Static Site** を選択
 2. GitHubリポジトリを連携
 3. ビルド設定
@@ -113,6 +121,7 @@ Repository secrets ではなく Environment secrets に置くこと。Environmen
    - Publish Directory: `dist`
 
 ### 3.2 環境変数の設定
+
 Service Settings → Environment に以下を登録：
 
 ```
@@ -123,6 +132,7 @@ VITE_SUPABASE_ANON_KEY=<Supabaseのanon key>
 - `VITE_`プレフィックスの環境変数はビルド時に埋め込まれるため、値を変更した場合は再デプロイが必要
 
 ### 3.3 SPAルーティング対応（Rewrite設定）
+
 対象のStatic Siteサービス → **Redirects/Rewrites** タブから以下を追加：
 
 - Source Path: `/*`
@@ -148,12 +158,12 @@ Renderが発行する本番URL（独自ドメインを使う場合はそちら�
 
 `config.toml`は`supabase config push`を使わない限り、ローカル環境（`supabase start`）にのみ適用される。本番（リモートプロジェクト）は別途ダッシュボードで手動設定が必要。
 
-| config.tomlの設定 | 本番での対応 |
-|---|---|
-| `auth.site_url` / `auth.additional_redirect_urls` | ダッシュボードのURL Configurationで本番URLを設定（上記4章） |
-| `auth.external.google.client_id/secret`（env参照） | ダッシュボードのProviders → Googleに本番用の値を直接入力 |
-| `auth.enable_signup = false` | ダッシュボードのAuthentication → Settingsで同様にオフ |
-| `auth.email.enable_signup = true`（トップレベルと矛盾） | 本番ではEmailプロバイダ自体を無効化（推奨） |
-| （config.toml側に対応項目なし） | Leaked Password Protection（今回はスルー） |
-| （config.toml側に対応項目なし） | ユーザー2名の手動作成 |
-| DBスキーマ・RLSポリシー・`is_authorized`関数 | `supabase db push`で反映されるため、ダッシュボードでの個別設定は不要（`main`へのマージ時に`DB Deploy`ワークフローが自動実行） |
+| config.tomlの設定                                       | 本番での対応                                                                                                                  |
+| ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `auth.site_url` / `auth.additional_redirect_urls`       | ダッシュボードのURL Configurationで本番URLを設定（上記4章）                                                                   |
+| `auth.external.google.client_id/secret`（env参照）      | ダッシュボードのProviders → Googleに本番用の値を直接入力                                                                      |
+| `auth.enable_signup = false`                            | ダッシュボードのAuthentication → Settingsで同様にオフ                                                                         |
+| `auth.email.enable_signup = true`（トップレベルと矛盾） | 本番ではEmailプロバイダ自体を無効化（推奨）                                                                                   |
+| （config.toml側に対応項目なし）                         | Leaked Password Protection（今回はスルー）                                                                                    |
+| （config.toml側に対応項目なし）                         | ユーザー2名の手動作成                                                                                                         |
+| DBスキーマ・RLSポリシー・`is_authorized`関数            | `supabase db push`で反映されるため、ダッシュボードでの個別設定は不要（`main`へのマージ時に`DB Deploy`ワークフローが自動実行） |

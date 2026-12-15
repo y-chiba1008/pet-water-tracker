@@ -7,31 +7,28 @@ import {
   isSameMonth,
   startOfMonth,
   startOfWeek,
-} from 'date-fns'
-import { ja } from 'date-fns/locale'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
-import {
-  isCurrentYearMonth,
-  toLocalDateKey,
-} from '@/features/visualization/domain/dailySummary'
-import { cn } from '@/lib/utils'
+} from "date-fns";
+import { ja } from "date-fns/locale";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { isCurrentYearMonth, toLocalDateKey } from "@/features/visualization/domain/dailySummary";
+import { cn } from "@/lib/utils";
 
 type CalendarViewProps = {
-  year: number
-  month: number
-  dailyAmounts: Map<string, number>
-  canGoNext: boolean
-  onPrevMonth: () => void
-  onNextMonth: () => void
-  onGoToCurrentMonth: () => void
-  today?: Date
-}
+  year: number;
+  month: number;
+  dailyAmounts: Map<string, number>;
+  canGoNext: boolean;
+  onPrevMonth: () => void;
+  onNextMonth: () => void;
+  onGoToCurrentMonth: () => void;
+  today?: Date;
+};
 
-const WEEKDAY_LABELS = ['日', '月', '火', '水', '木', '金', '土'] as const
+const WEEKDAY_LABELS = ["日", "月", "火", "水", "木", "金", "土"] as const;
 
 function formatCellAmount(amount: number | undefined): string {
-  if (amount === undefined) return '—'
-  return `${amount}ml`
+  if (amount === undefined) return "—";
+  return `${amount}ml`;
 }
 
 export function CalendarView({
@@ -44,12 +41,12 @@ export function CalendarView({
   onGoToCurrentMonth,
   today = new Date(),
 }: CalendarViewProps) {
-  const monthStart = startOfMonth(new Date(year, month - 1, 1))
-  const monthEnd = endOfMonth(monthStart)
-  const gridStart = startOfWeek(monthStart, { weekStartsOn: 0 })
-  const gridEnd = endOfWeek(monthEnd, { weekStartsOn: 0 })
-  const days = eachDayOfInterval({ start: gridStart, end: gridEnd })
-  const isCurrentMonth = isCurrentYearMonth(year, month, today)
+  const monthStart = startOfMonth(new Date(year, month - 1, 1));
+  const monthEnd = endOfMonth(monthStart);
+  const gridStart = startOfWeek(monthStart, { weekStartsOn: 0 });
+  const gridEnd = endOfWeek(monthEnd, { weekStartsOn: 0 });
+  const days = eachDayOfInterval({ start: gridStart, end: gridEnd });
+  const isCurrentMonth = isCurrentYearMonth(year, month, today);
 
   return (
     <div className="flex flex-col gap-2">
@@ -64,7 +61,7 @@ export function CalendarView({
             <ChevronLeft className="size-5" strokeWidth={1.75} />
           </button>
           <span className="font-heading truncate text-xl leading-7 font-semibold text-[#292524]">
-            {format(monthStart, 'yyyy年 M月', { locale: ja })}
+            {format(monthStart, "yyyy年 M月", { locale: ja })}
           </span>
           <button
             type="button"
@@ -72,10 +69,8 @@ export function CalendarView({
             disabled={!canGoNext}
             onClick={onNextMonth}
             className={cn(
-              'flex size-9 shrink-0 items-center justify-center rounded-full transition-colors',
-              canGoNext
-                ? 'text-[#78716C] hover:bg-[#F5EFEB]'
-                : 'cursor-not-allowed text-[#A8A29E]',
+              "flex size-9 shrink-0 items-center justify-center rounded-full transition-colors",
+              canGoNext ? "text-[#78716C] hover:bg-[#F5EFEB]" : "cursor-not-allowed text-[#A8A29E]",
             )}
           >
             <ChevronRight className="size-5" strokeWidth={1.75} />
@@ -102,10 +97,10 @@ export function CalendarView({
             <span
               key={label}
               className={cn(
-                'py-1 text-[11px] leading-[14px] font-medium',
-                index === 0 && 'text-[#EA580C]/80',
-                index === 6 && 'text-[#0284C7]/80',
-                index !== 0 && index !== 6 && 'text-[#78716C]',
+                "py-1 text-[11px] leading-[14px] font-medium",
+                index === 0 && "text-[#EA580C]/80",
+                index === 6 && "text-[#0284C7]/80",
+                index !== 0 && index !== 6 && "text-[#78716C]",
               )}
             >
               {label}
@@ -115,66 +110,54 @@ export function CalendarView({
 
         <div className="grid grid-cols-7 gap-1">
           {days.map((day) => {
-            const inMonth = isSameMonth(day, monthStart)
-            const isToday = isSameDay(day, today)
-            const key = toLocalDateKey(day)
-            const amount = dailyAmounts.get(key)
-            const weekday = day.getDay()
+            const inMonth = isSameMonth(day, monthStart);
+            const isToday = isSameDay(day, today);
+            const key = toLocalDateKey(day);
+            const amount = dailyAmounts.get(key);
+            const weekday = day.getDay();
 
             return (
               <div
                 key={key}
                 className={cn(
-                  'flex h-14 flex-col justify-between rounded-lg p-1',
-                  !inMonth && 'bg-[#fcf2eb]/40 opacity-35',
-                  inMonth && !isToday && 'bg-[#fcf2eb]',
-                  isToday && 'bg-[#E0F2FE]/70 shadow-xs',
+                  "flex h-14 flex-col justify-between rounded-lg p-1",
+                  !inMonth && "bg-[#fcf2eb]/40 opacity-35",
+                  inMonth && !isToday && "bg-[#fcf2eb]",
+                  isToday && "bg-[#E0F2FE]/70 shadow-xs",
                 )}
               >
                 <div className="flex items-center justify-between">
                   <span
                     className={cn(
-                      'text-xs leading-[18px]',
-                      !inMonth && 'text-[#A8A29E]',
-                      inMonth && isToday && 'font-bold text-[#0EA5E9]',
-                      inMonth &&
-                        !isToday &&
-                        weekday === 0 &&
-                        'text-[#EA580C]',
-                      inMonth &&
-                        !isToday &&
-                        weekday === 6 &&
-                        'text-[#0284C7]',
-                      inMonth &&
-                        !isToday &&
-                        weekday !== 0 &&
-                        weekday !== 6 &&
-                        'text-[#78716C]',
+                      "text-xs leading-[18px]",
+                      !inMonth && "text-[#A8A29E]",
+                      inMonth && isToday && "font-bold text-[#0EA5E9]",
+                      inMonth && !isToday && weekday === 0 && "text-[#EA580C]",
+                      inMonth && !isToday && weekday === 6 && "text-[#0284C7]",
+                      inMonth && !isToday && weekday !== 0 && weekday !== 6 && "text-[#78716C]",
                     )}
                   >
-                    {format(day, 'd')}
+                    {format(day, "d")}
                   </span>
-                  {isToday ? (
-                    <span className="size-1.5 rounded-full bg-[#0EA5E9]" />
-                  ) : null}
+                  {isToday ? <span className="size-1.5 rounded-full bg-[#0EA5E9]" /> : null}
                 </div>
                 <span
                   className={cn(
-                    'self-center text-[11px] leading-[14px] font-semibold tabular-nums',
+                    "self-center text-[11px] leading-[14px] font-semibold tabular-nums",
                     amount === undefined
-                      ? 'text-[#A8A29E]'
+                      ? "text-[#A8A29E]"
                       : isToday
-                        ? 'font-bold text-[#0EA5E9]'
-                        : 'text-[#292524]',
+                        ? "font-bold text-[#0EA5E9]"
+                        : "text-[#292524]",
                   )}
                 >
                   {formatCellAmount(amount)}
                 </span>
               </div>
-            )
+            );
           })}
         </div>
       </div>
     </div>
-  )
+  );
 }

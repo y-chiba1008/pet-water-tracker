@@ -1,19 +1,19 @@
-import type { ComponentProps } from 'react'
-import { CupSoda } from 'lucide-react'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { cn } from '@/lib/utils'
+import type { ComponentProps } from "react";
+import { CupSoda } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { cn } from "@/lib/utils";
 
 type AmountFieldProps = {
-  id: string
-  label: string
-  required: boolean
-  unitAccent: 'water' | 'terracotta'
-  error?: string
-  helperText?: string
-  presets: readonly { label: string; value: number }[]
-  onPreset: (value: number) => void
-} & ComponentProps<'input'>
+  id: string;
+  label: string;
+  required: boolean;
+  unitAccent: "water" | "terracotta";
+  error?: string;
+  helperText?: string;
+  presets: readonly { label: string; value: number }[];
+  onPreset: (value: number) => void;
+} & ComponentProps<"input">;
 
 export function AmountField({
   id,
@@ -34,8 +34,8 @@ export function AmountField({
       >
         <CupSoda
           className={cn(
-            'size-[18px]',
-            unitAccent === 'water' ? 'text-[#0284C7]' : 'text-[#EA580C]',
+            "size-[18px]",
+            unitAccent === "water" ? "text-[#0284C7]" : "text-[#EA580C]",
           )}
           strokeWidth={2}
         />
@@ -78,5 +78,5 @@ export function AmountField({
         ))}
       </div>
     </div>
-  )
+  );
 }

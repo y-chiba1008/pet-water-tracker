@@ -1,76 +1,58 @@
-import { useMemo, useState } from 'react'
-import { GlassWater, Plus } from 'lucide-react'
-import { BowlFormDialog } from '@/features/bowls/components/BowlFormDialog'
-import {
-  BowlListItem,
-  type BowlCycleDisplay,
-} from '@/features/bowls/components/BowlListItem'
-import { DeactivateBowlDialog } from '@/features/bowls/components/DeactivateBowlDialog'
+import { useMemo, useState } from "react";
+import { GlassWater, Plus } from "lucide-react";
+import { BowlFormDialog } from "@/features/bowls/components/BowlFormDialog";
+import { BowlListItem, type BowlCycleDisplay } from "@/features/bowls/components/BowlListItem";
+import { DeactivateBowlDialog } from "@/features/bowls/components/DeactivateBowlDialog";
 import {
   useCreateBowl,
   useDeactivateBowl,
   useUpdateBowlName,
-} from '@/features/bowls/hooks/useBowlMutations'
-import { useBowls } from '@/features/bowls/hooks/useBowls'
-import type { BowlFormValues } from '@/features/bowls/lib/bowlFormSchema'
-import type { Bowl } from '@/features/bowls/types'
+} from "@/features/bowls/hooks/useBowlMutations";
+import { useBowls } from "@/features/bowls/hooks/useBowls";
+import type { BowlFormValues } from "@/features/bowls/lib/bowlFormSchema";
+import type { Bowl } from "@/features/bowls/types";
 import {
   useActiveCycles,
   useLatestCompletedCyclesByBowlIds,
-} from '@/features/bowl-records/hooks/useActiveCycle'
-import {
-  formatExchangeElapsedLabel,
-  formatLatestCompletedAtLabel,
-} from '@/shared/lib/dateTime'
-import { AppShell } from '@/shared/components/AppShell'
-import {
-  FetchErrorMessage,
-  LoadingMessage,
-} from '@/shared/components/QueryStatusMessage'
-import { Button } from '@/components/ui/button'
+} from "@/features/bowl-records/hooks/useActiveCycle";
+import { formatExchangeElapsedLabel, formatLatestCompletedAtLabel } from "@/shared/lib/dateTime";
+import { AppShell } from "@/shared/components/AppShell";
+import { FetchErrorMessage, LoadingMessage } from "@/shared/components/QueryStatusMessage";
+import { Button } from "@/components/ui/button";
 
 type FormDialogState =
   | { open: false }
-  | { open: true; mode: 'create' }
-  | { open: true; mode: 'edit'; bowl: Bowl }
+  | { open: true; mode: "create" }
+  | { open: true; mode: "edit"; bowl: Bowl };
 
-type DeactivateDialogState =
-  | { open: false }
-  | { open: true; bowl: Bowl }
+type DeactivateDialogState = { open: false } | { open: true; bowl: Bowl };
 
 export function BowlListPage() {
-  const { data: bowls = [], isLoading, isError, refetch, isFetching } =
-    useBowls()
+  const { data: bowls = [], isLoading, isError, refetch, isFetching } = useBowls();
   const {
     data: activeCycles = [],
     isLoading: cyclesLoading,
     isError: cyclesError,
     refetch: refetchCycles,
     isFetching: cyclesFetching,
-  } = useActiveCycles()
-  const createBowl = useCreateBowl()
-  const updateBowlName = useUpdateBowlName()
-  const deactivateBowl = useDeactivateBowl()
+  } = useActiveCycles();
+  const createBowl = useCreateBowl();
+  const updateBowlName = useUpdateBowlName();
+  const deactivateBowl = useDeactivateBowl();
 
-  const [formDialog, setFormDialog] = useState<FormDialogState>({ open: false })
-  const [deactivateDialog, setDeactivateDialog] =
-    useState<DeactivateDialogState>({ open: false })
-  const [formError, setFormError] = useState<string | null>(null)
-  const [deactivateError, setDeactivateError] = useState<string | null>(null)
+  const [formDialog, setFormDialog] = useState<FormDialogState>({ open: false });
+  const [deactivateDialog, setDeactivateDialog] = useState<DeactivateDialogState>({ open: false });
+  const [formError, setFormError] = useState<string | null>(null);
+  const [deactivateError, setDeactivateError] = useState<string | null>(null);
 
   const activeCyclesByBowlId = useMemo(() => {
-    return new Map(
-      activeCycles.map((record) => [record.bowl_id, record] as const),
-    )
-  }, [activeCycles])
+    return new Map(activeCycles.map((record) => [record.bowl_id, record] as const));
+  }, [activeCycles]);
 
   const standbyBowlIds = useMemo(
-    () =>
-      bowls
-        .filter((bowl) => !activeCyclesByBowlId.has(bowl.id))
-        .map((bowl) => bowl.id),
+    () => bowls.filter((bowl) => !activeCyclesByBowlId.has(bowl.id)).map((bowl) => bowl.id),
     [bowls, activeCyclesByBowlId],
-  )
+  );
 
   const {
     data: latestCompletedByBowlId = new Map(),
@@ -78,85 +60,83 @@ export function BowlListPage() {
     isError: latestError,
     refetch: refetchLatest,
     isFetching: latestFetching,
-  } = useLatestCompletedCyclesByBowlIds(standbyBowlIds)
+  } = useLatestCompletedCyclesByBowlIds(standbyBowlIds);
 
-  const isFormSubmitting =
-    createBowl.isPending || updateBowlName.isPending
+  const isFormSubmitting = createBowl.isPending || updateBowlName.isPending;
 
-  const listLoading = isLoading || cyclesLoading || latestLoading
-  const listError = isError || cyclesError || latestError
-  const listFetching = isFetching || cyclesFetching || latestFetching
-  const activeCount = activeCyclesByBowlId.size
+  const listLoading = isLoading || cyclesLoading || latestLoading;
+  const listError = isError || cyclesError || latestError;
+  const listFetching = isFetching || cyclesFetching || latestFetching;
+  const activeCount = activeCyclesByBowlId.size;
 
   function resolveCycleDisplay(bowl: Bowl): BowlCycleDisplay {
-    const active = activeCyclesByBowlId.get(bowl.id)
+    const active = activeCyclesByBowlId.get(bowl.id);
     if (active) {
       return {
-        status: 'active',
+        status: "active",
         detailLabel: formatExchangeElapsedLabel(active.start_time),
-      }
+      };
     }
 
-    const latest = latestCompletedByBowlId.get(bowl.id)
+    const latest = latestCompletedByBowlId.get(bowl.id);
     if (latest?.end_time) {
       return {
-        status: 'standby',
+        status: "standby",
         detailLabel: formatLatestCompletedAtLabel(latest.end_time),
-      }
+      };
     }
 
     return {
-      status: 'standby',
-      detailLabel: '記録なし',
-    }
+      status: "standby",
+      detailLabel: "記録なし",
+    };
   }
 
   async function handleFormSubmit(values: BowlFormValues) {
     if (!formDialog.open) {
-      return
+      return;
     }
 
-    setFormError(null)
+    setFormError(null);
 
     try {
-      if (formDialog.mode === 'create') {
-        await createBowl.mutateAsync(values.name)
+      if (formDialog.mode === "create") {
+        await createBowl.mutateAsync(values.name);
       } else {
         await updateBowlName.mutateAsync({
           id: formDialog.bowl.id,
           name: values.name,
-        })
+        });
       }
-      setFormDialog({ open: false })
+      setFormDialog({ open: false });
     } catch {
-      setFormError('保存に失敗しました。もう一度お試しください。')
+      setFormError("保存に失敗しました。もう一度お試しください。");
     }
   }
 
   async function handleDeactivateConfirm() {
     if (!deactivateDialog.open) {
-      return
+      return;
     }
 
-    setDeactivateError(null)
+    setDeactivateError(null);
 
     try {
-      await deactivateBowl.mutateAsync(deactivateDialog.bowl.id)
-      setDeactivateDialog({ open: false })
+      await deactivateBowl.mutateAsync(deactivateDialog.bowl.id);
+      setDeactivateDialog({ open: false });
     } catch {
-      setDeactivateError('削除に失敗しました。もう一度お試しください。')
+      setDeactivateError("削除に失敗しました。もう一度お試しください。");
     }
   }
 
   function handleRefetch() {
-    void refetch()
-    void refetchCycles()
-    void refetchLatest()
+    void refetch();
+    void refetchCycles();
+    void refetchLatest();
   }
 
   return (
     <AppShell title="水皿管理">
-
       <div className="flex flex-col gap-4 pt-4">
         <div className="flex items-center justify-between gap-2 rounded-xl bg-white p-4 shadow-[0_2px_8px_-2px_rgba(120,113,108,0.06)]">
           <div className="flex min-w-0 items-center gap-2">
@@ -170,9 +150,7 @@ export function BowlListPage() {
               <span className="font-heading text-base font-semibold text-[#78716C]">
                 / {bowls.length}
               </span>
-              <span className="truncate text-xs text-[#78716C]">
-                箇所設置中
-              </span>
+              <span className="truncate text-xs text-[#78716C]">箇所設置中</span>
             </div>
           </div>
 
@@ -180,8 +158,8 @@ export function BowlListPage() {
             type="button"
             className="h-10 shrink-0 gap-1 rounded-full bg-[#0EA5E9] px-4 text-sm font-semibold text-white shadow-[0_4px_14px_rgba(14,165,233,0.25)] hover:bg-[#0284C7]"
             onClick={() => {
-              setFormError(null)
-              setFormDialog({ open: true, mode: 'create' })
+              setFormError(null);
+              setFormDialog({ open: true, mode: "create" });
             }}
           >
             <Plus className="size-4" />
@@ -218,12 +196,12 @@ export function BowlListPage() {
                 bowl={bowl}
                 cycle={resolveCycleDisplay(bowl)}
                 onEdit={(target) => {
-                  setFormError(null)
-                  setFormDialog({ open: true, mode: 'edit', bowl: target })
+                  setFormError(null);
+                  setFormDialog({ open: true, mode: "edit", bowl: target });
                 }}
                 onDeactivate={(target) => {
-                  setDeactivateError(null)
-                  setDeactivateDialog({ open: true, bowl: target })
+                  setDeactivateError(null);
+                  setDeactivateDialog({ open: true, bowl: target });
                 }}
               />
             ))}
@@ -233,18 +211,14 @@ export function BowlListPage() {
 
       <BowlFormDialog
         open={formDialog.open}
-        mode={formDialog.open ? formDialog.mode : 'create'}
-        initialName={
-          formDialog.open && formDialog.mode === 'edit'
-            ? formDialog.bowl.name
-            : ''
-        }
+        mode={formDialog.open ? formDialog.mode : "create"}
+        initialName={formDialog.open && formDialog.mode === "edit" ? formDialog.bowl.name : ""}
         isSubmitting={isFormSubmitting}
         errorMessage={formError}
         onOpenChange={(open) => {
           if (!open) {
-            setFormDialog({ open: false })
-            setFormError(null)
+            setFormDialog({ open: false });
+            setFormError(null);
           }
         }}
         onSubmit={handleFormSubmit}
@@ -252,21 +226,19 @@ export function BowlListPage() {
 
       <DeactivateBowlDialog
         open={deactivateDialog.open}
-        bowlName={
-          deactivateDialog.open ? deactivateDialog.bowl.name : ''
-        }
+        bowlName={deactivateDialog.open ? deactivateDialog.bowl.name : ""}
         isSubmitting={deactivateBowl.isPending}
         errorMessage={deactivateError}
         onOpenChange={(open) => {
           if (!open) {
-            setDeactivateDialog({ open: false })
-            setDeactivateError(null)
+            setDeactivateDialog({ open: false });
+            setDeactivateError(null);
           }
         }}
         onConfirm={() => {
-          void handleDeactivateConfirm()
+          void handleDeactivateConfirm();
         }}
       />
     </AppShell>
-  )
+  );
 }

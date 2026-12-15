@@ -1,38 +1,32 @@
-import { useState } from 'react'
-import { formatClockTime } from '@/shared/lib/dateTime'
-import { AppShell } from '@/shared/components/AppShell'
-import { CalendarView } from '@/features/visualization/components/CalendarView'
-import { LineChartView } from '@/features/visualization/components/LineChartView'
-import { SummaryCards } from '@/features/visualization/components/SummaryCards'
-import { ViewSwitcher } from '@/features/visualization/components/ViewSwitcher'
-import {
-  isFutureYearMonth,
-  shiftYearMonth,
-} from '@/features/visualization/domain/dailySummary'
-import { useDailySummary } from '@/features/visualization/hooks/useDailySummary'
-import type { HomeViewMode } from '@/features/visualization/types'
-import {
-  FetchErrorMessage,
-  LoadingMessage,
-} from '@/shared/components/QueryStatusMessage'
+import { useState } from "react";
+import { formatClockTime } from "@/shared/lib/dateTime";
+import { AppShell } from "@/shared/components/AppShell";
+import { CalendarView } from "@/features/visualization/components/CalendarView";
+import { LineChartView } from "@/features/visualization/components/LineChartView";
+import { SummaryCards } from "@/features/visualization/components/SummaryCards";
+import { ViewSwitcher } from "@/features/visualization/components/ViewSwitcher";
+import { isFutureYearMonth, shiftYearMonth } from "@/features/visualization/domain/dailySummary";
+import { useDailySummary } from "@/features/visualization/hooks/useDailySummary";
+import type { HomeViewMode } from "@/features/visualization/types";
+import { FetchErrorMessage, LoadingMessage } from "@/shared/components/QueryStatusMessage";
 
 function initialYearMonth(now = new Date()) {
   return {
     year: now.getFullYear(),
     month: now.getMonth() + 1,
-  }
+  };
 }
 
 export function HomePage() {
-  const [mode, setMode] = useState<HomeViewMode>('calendar')
-  const [calendarMonth, setCalendarMonth] = useState(initialYearMonth)
+  const [mode, setMode] = useState<HomeViewMode>("calendar");
+  const [calendarMonth, setCalendarMonth] = useState(initialYearMonth);
   const { data, isLoading, isError, refetch, isFetching } = useDailySummary(
     calendarMonth.year,
     calendarMonth.month,
-  )
+  );
 
-  const nextMonth = shiftYearMonth(calendarMonth.year, calendarMonth.month, 1)
-  const canGoNext = !isFutureYearMonth(nextMonth.year, nextMonth.month)
+  const nextMonth = shiftYearMonth(calendarMonth.year, calendarMonth.month, 1);
+  const canGoNext = !isFutureYearMonth(nextMonth.year, nextMonth.month);
 
   return (
     <AppShell title="ホーム">
@@ -53,9 +47,7 @@ export function HomePage() {
             <SummaryCards
               todayAmountMl={data.todayAmountMl}
               latestRecordedAtLabel={
-                data.latestRecordedAt
-                  ? formatClockTime(data.latestRecordedAt)
-                  : null
+                data.latestRecordedAt ? formatClockTime(data.latestRecordedAt) : null
               }
               monthAverageMl={data.monthAverageMl}
               monthRecordedDays={data.monthRecordedDays}
@@ -63,34 +55,27 @@ export function HomePage() {
 
             <ViewSwitcher mode={mode} onChange={setMode} />
 
-            {mode === 'calendar' ? (
+            {mode === "calendar" ? (
               <CalendarView
                 year={calendarMonth.year}
                 month={calendarMonth.month}
                 dailyAmounts={data.dailyAmounts}
                 canGoNext={canGoNext}
                 onPrevMonth={() =>
-                  setCalendarMonth((current) =>
-                    shiftYearMonth(current.year, current.month, -1),
-                  )
+                  setCalendarMonth((current) => shiftYearMonth(current.year, current.month, -1))
                 }
                 onNextMonth={() => {
-                  if (!canGoNext) return
-                  setCalendarMonth((current) =>
-                    shiftYearMonth(current.year, current.month, 1),
-                  )
+                  if (!canGoNext) return;
+                  setCalendarMonth((current) => shiftYearMonth(current.year, current.month, 1));
                 }}
                 onGoToCurrentMonth={() => setCalendarMonth(initialYearMonth())}
               />
             ) : (
-              <LineChartView
-                series={data.chartSeries}
-                extremes={data.chartExtremes}
-              />
+              <LineChartView series={data.chartSeries} extremes={data.chartExtremes} />
             )}
           </>
         ) : null}
       </div>
     </AppShell>
-  )
+  );
 }

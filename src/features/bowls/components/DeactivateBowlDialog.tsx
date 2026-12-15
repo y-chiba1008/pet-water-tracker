@@ -1,5 +1,5 @@
-import { Trash2 } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { Trash2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import {
   AlertDialog,
   AlertDialogContent,
@@ -7,16 +7,16 @@ import {
   AlertDialogHeader,
   AlertDialogMedia,
   AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
+} from "@/components/ui/alert-dialog";
 
 type DeactivateBowlDialogProps = {
-  open: boolean
-  bowlName: string
-  isSubmitting: boolean
-  errorMessage: string | null
-  onOpenChange: (open: boolean) => void
-  onConfirm: () => void
-}
+  open: boolean;
+  bowlName: string;
+  isSubmitting: boolean;
+  errorMessage: string | null;
+  onOpenChange: (open: boolean) => void;
+  onConfirm: () => void;
+};
 
 export function DeactivateBowlDialog({
   open,
@@ -37,8 +37,7 @@ export function DeactivateBowlDialog({
             水皿を削除しますか？
           </AlertDialogTitle>
           <AlertDialogDescription className="text-xs text-[#78716C]">
-            「
-            <span className="font-semibold text-[#292524]">{bowlName}</span>
+            「<span className="font-semibold text-[#292524]">{bowlName}</span>
             」を削除します。過去の飲水量ログは保持されます。
           </AlertDialogDescription>
         </AlertDialogHeader>
@@ -65,10 +64,10 @@ export function DeactivateBowlDialog({
             className="h-12 flex-1 rounded-full bg-[#ba1a1a] text-base font-semibold text-white hover:bg-[#93000a]"
             onClick={onConfirm}
           >
-            {isSubmitting ? '削除中…' : '削除する'}
+            {isSubmitting ? "削除中…" : "削除する"}
           </Button>
         </div>
       </AlertDialogContent>
     </AlertDialog>
-  )
+  );
 }

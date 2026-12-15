@@ -1,36 +1,33 @@
-import { useEffect } from 'react'
-import { useForm } from 'react-hook-form'
-import { zodResolver } from '@hookform/resolvers/zod'
-import { Pencil, Plus, X } from 'lucide-react'
-import {
-  bowlFormSchema,
-  type BowlFormValues,
-} from '@/features/bowls/lib/bowlFormSchema'
-import { Button } from '@/components/ui/button'
+import { useEffect } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Pencil, Plus, X } from "lucide-react";
+import { bowlFormSchema, type BowlFormValues } from "@/features/bowls/lib/bowlFormSchema";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
-} from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 type BowlFormDialogProps = {
-  open: boolean
-  mode: 'create' | 'edit'
-  initialName?: string
-  isSubmitting: boolean
-  errorMessage: string | null
-  onOpenChange: (open: boolean) => void
-  onSubmit: (values: BowlFormValues) => Promise<void>
-}
+  open: boolean;
+  mode: "create" | "edit";
+  initialName?: string;
+  isSubmitting: boolean;
+  errorMessage: string | null;
+  onOpenChange: (open: boolean) => void;
+  onSubmit: (values: BowlFormValues) => Promise<void>;
+};
 
 export function BowlFormDialog({
   open,
   mode,
-  initialName = '',
+  initialName = "",
   isSubmitting,
   errorMessage,
   onOpenChange,
@@ -45,17 +42,17 @@ export function BowlFormDialog({
   } = useForm<BowlFormValues>({
     resolver: zodResolver(bowlFormSchema),
     defaultValues: { name: initialName },
-  })
+  });
 
   useEffect(() => {
     if (!open) {
-      return
+      return;
     }
 
-    reset({ name: initialName })
-  }, [open, initialName, reset])
+    reset({ name: initialName });
+  }, [open, initialName, reset]);
 
-  const isCreate = mode === 'create'
+  const isCreate = mode === "create";
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -63,8 +60,8 @@ export function BowlFormDialog({
         showCloseButton={false}
         onOpenAutoFocus={(event) => {
           // 開いたときのフォーカスを、先頭の「閉じる」ボタンではなく名前の入力欄に置く
-          event.preventDefault()
-          setFocus('name')
+          event.preventDefault();
+          setFocus("name");
         }}
         className="max-w-lg gap-4 rounded-t-2xl border-0 bg-white p-4 shadow-[0_16px_36px_-6px_rgba(41,37,36,0.16)] ring-0 sm:rounded-2xl sm:max-w-lg top-auto bottom-0 translate-y-0 sm:top-1/2 sm:bottom-auto sm:-translate-y-1/2 data-open:slide-in-from-bottom-4 sm:data-open:slide-in-from-bottom-0"
       >
@@ -78,7 +75,7 @@ export function BowlFormDialog({
               )}
             </div>
             <DialogTitle className="font-heading text-base font-semibold text-[#292524]">
-              {isCreate ? '新しい水皿を追加' : '水皿の編集'}
+              {isCreate ? "新しい水皿を追加" : "水皿の編集"}
             </DialogTitle>
           </div>
           <Button
@@ -97,15 +94,12 @@ export function BowlFormDialog({
           className="flex flex-col gap-2"
           onSubmit={(event) => {
             void handleSubmit(async (values) => {
-              await onSubmit(values)
-            })(event)
+              await onSubmit(values);
+            })(event);
           }}
         >
           <div className="flex flex-col gap-1">
-            <Label
-              htmlFor="bowl-name"
-              className="text-xs font-semibold text-[#292524]"
-            >
+            <Label htmlFor="bowl-name" className="text-xs font-semibold text-[#292524]">
               水皿の名前 <span className="text-[#EA580C]">*</span>
             </Label>
             <Input
@@ -113,7 +107,7 @@ export function BowlFormDialog({
               placeholder="例：リビング セラミックボウル"
               className="h-12 rounded-xl border-0 bg-[#F5EFEB] px-4 text-base text-[#292524] placeholder:text-[#A8A29E] focus-visible:bg-white focus-visible:ring-[#0EA5E9]/40"
               aria-invalid={Boolean(errors.name)}
-              {...register('name')}
+              {...register("name")}
             />
             {errors.name ? (
               <p className="pt-1 text-xs text-destructive" role="alert">
@@ -147,15 +141,11 @@ export function BowlFormDialog({
               disabled={isSubmitting}
               className="h-12 flex-1 rounded-full bg-[#0EA5E9] text-base font-semibold text-white shadow-[0_4px_14px_rgba(14,165,233,0.25)] hover:bg-[#0284C7]"
             >
-              {isSubmitting
-                ? '保存中…'
-                : isCreate
-                  ? '水皿を追加する'
-                  : '保存する'}
+              {isSubmitting ? "保存中…" : isCreate ? "水皿を追加する" : "保存する"}
             </Button>
           </div>
         </form>
       </DialogContent>
     </Dialog>
-  )
+  );
 }

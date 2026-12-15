@@ -1,12 +1,12 @@
-import { readFileSync } from 'node:fs'
-import path from 'node:path'
-import tailwindcss from '@tailwindcss/vite'
-import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vitest/config'
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import tailwindcss from "@tailwindcss/vite";
+import react from "@vitejs/plugin-react";
+import { defineConfig } from "vitest/config";
 
 const { version: appVersion } = JSON.parse(
-  readFileSync(path.resolve(import.meta.dirname, 'package.json'), 'utf-8'),
-) as { version: string }
+  readFileSync(path.resolve(import.meta.dirname, "package.json"), "utf-8"),
+) as { version: string };
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -16,7 +16,7 @@ export default defineConfig({
   },
   resolve: {
     alias: {
-      '@': path.resolve(import.meta.dirname, './src'),
+      "@": path.resolve(import.meta.dirname, "./src"),
     },
   },
   server: {
@@ -26,25 +26,17 @@ export default defineConfig({
   },
   test: {
     globals: true,
-    environment: 'node',
-    setupFiles: ['./src/test/setup.ts'],
+    environment: "node",
+    setupFiles: ["./src/test/setup.ts"],
     coverage: {
-      provider: 'v8',
-      include: [
-        'src/features/**/domain/**',
-        'src/features/**/lib/**',
-        'src/shared/lib/**',
-      ],
-      exclude: [
-        'src/shared/lib/supabaseClient.ts',
-        '**/*.test.ts',
-        '**/*.test.tsx',
-      ],
-      reporter: ['text', 'text-summary'],
+      provider: "v8",
+      include: ["src/features/**/domain/**", "src/features/**/lib/**", "src/shared/lib/**"],
+      exclude: ["src/shared/lib/supabaseClient.ts", "**/*.test.ts", "**/*.test.tsx"],
+      reporter: ["text", "text-summary"],
       thresholds: {
         // 計測対象（domain / lib）の lines 100%。branches / functions は必須としない
         lines: 100,
       },
     },
   },
-})
+});

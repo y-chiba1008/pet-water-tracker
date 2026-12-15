@@ -1,34 +1,34 @@
-import { useMemo } from 'react'
-import { useForm, useWatch } from 'react-hook-form'
-import { zodResolver } from '@hookform/resolvers/zod'
+import { useMemo } from "react";
+import { useForm, useWatch } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
 import {
   createIndividualRecordFormSchema,
   type IndividualRecordFormValues,
-} from '@/features/individual-records/lib/individualRecordFormSchema'
-import { AmountField } from '@/shared/components/AmountField'
-import { DateTimeField } from '@/shared/components/DateTimeField'
-import { RecordSubmitButton } from '@/shared/components/RecordSubmitButton'
-import { toDateTimeLocalValue } from '@/shared/lib/dateTime'
-import { setAmountValueAs } from '@/shared/lib/setAmountValueAs'
+} from "@/features/individual-records/lib/individualRecordFormSchema";
+import { AmountField } from "@/shared/components/AmountField";
+import { DateTimeField } from "@/shared/components/DateTimeField";
+import { RecordSubmitButton } from "@/shared/components/RecordSubmitButton";
+import { toDateTimeLocalValue } from "@/shared/lib/dateTime";
+import { setAmountValueAs } from "@/shared/lib/setAmountValueAs";
 
 const AMOUNT_PRESETS = [
-  { label: '+10ml', value: 10 },
-  { label: '+20ml', value: 20 },
-  { label: '+50ml', value: 50 },
-] as const
+  { label: "+10ml", value: 10 },
+  { label: "+20ml", value: 20 },
+  { label: "+50ml", value: 50 },
+] as const;
 
 type IndividualRecordFormProps = {
-  isSubmitting: boolean
-  errorMessage: string | null
-  onSubmit: (values: IndividualRecordFormValues) => Promise<void>
-}
+  isSubmitting: boolean;
+  errorMessage: string | null;
+  onSubmit: (values: IndividualRecordFormValues) => Promise<void>;
+};
 
 export function IndividualRecordForm({
   isSubmitting,
   errorMessage,
   onSubmit,
 }: IndividualRecordFormProps) {
-  const schema = useMemo(() => createIndividualRecordFormSchema(), [])
+  const schema = useMemo(() => createIndividualRecordFormSchema(), []);
 
   const {
     control,
@@ -41,29 +41,29 @@ export function IndividualRecordForm({
     defaultValues: {
       recordedAt: toDateTimeLocalValue(),
     },
-    mode: 'onChange',
-  })
+    mode: "onChange",
+  });
 
-  const amountMl = useWatch({ control, name: 'amountMl' })
+  const amountMl = useWatch({ control, name: "amountMl" });
 
   return (
     <form
       className="flex flex-col gap-4 rounded-xl bg-white p-4 shadow-[0_2px_8px_-2px_rgba(120,113,108,0.06)]"
       onSubmit={(event) => {
         void handleSubmit(async (values) => {
-          await onSubmit(values)
-        })(event)
+          await onSubmit(values);
+        })(event);
       }}
     >
       <DateTimeField
         id="individual-record-time"
         error={errors.recordedAt?.message}
         onSetNow={() =>
-          setValue('recordedAt', toDateTimeLocalValue(), {
+          setValue("recordedAt", toDateTimeLocalValue(), {
             shouldValidate: true,
           })
         }
-        {...register('recordedAt')}
+        {...register("recordedAt")}
       />
 
       <AmountField
@@ -76,13 +76,10 @@ export function IndividualRecordForm({
         error={errors.amountMl?.message}
         presets={AMOUNT_PRESETS}
         onPreset={(value) => {
-          const current =
-            typeof amountMl === 'number' && !Number.isNaN(amountMl)
-              ? amountMl
-              : 0
-          setValue('amountMl', current + value, { shouldValidate: true })
+          const current = typeof amountMl === "number" && !Number.isNaN(amountMl) ? amountMl : 0;
+          setValue("amountMl", current + value, { shouldValidate: true });
         }}
-        {...register('amountMl', { setValueAs: setAmountValueAs })}
+        {...register("amountMl", { setValueAs: setAmountValueAs })}
       />
 
       {errorMessage ? (
@@ -93,5 +90,5 @@ export function IndividualRecordForm({
 
       <RecordSubmitButton isSubmitting={isSubmitting} disabled={!isValid} />
     </form>
-  )
+  );
 }

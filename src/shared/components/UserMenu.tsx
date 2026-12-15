@@ -1,10 +1,10 @@
-import { useState } from 'react'
-import { LogOut, User } from 'lucide-react'
-import { signOut } from '@/features/login/api/authRepository'
-import { useAuth } from '@/features/login/hooks/useAuth'
-import { getAvatarUrl } from '@/shared/lib/getAvatarUrl'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-import { Button } from '@/components/ui/button'
+import { useState } from "react";
+import { LogOut, User } from "lucide-react";
+import { signOut } from "@/features/login/api/authRepository";
+import { useAuth } from "@/features/login/hooks/useAuth";
+import { getAvatarUrl } from "@/shared/lib/getAvatarUrl";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -12,22 +12,22 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
+} from "@/components/ui/dropdown-menu";
 
 export function UserMenu() {
-  const { user } = useAuth()
-  const [isSigningOut, setIsSigningOut] = useState(false)
-  const [errorMessage, setErrorMessage] = useState<string | null>(null)
-  const avatarUrl = getAvatarUrl(user)
+  const { user } = useAuth();
+  const [isSigningOut, setIsSigningOut] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const avatarUrl = getAvatarUrl(user);
 
   async function handleSignOut() {
-    setIsSigningOut(true)
-    setErrorMessage(null)
+    setIsSigningOut(true);
+    setErrorMessage(null);
     try {
-      await signOut()
+      await signOut();
     } catch {
-      setErrorMessage('ログアウトに失敗しました。もう一度お試しください。')
-      setIsSigningOut(false)
+      setErrorMessage("ログアウトに失敗しました。もう一度お試しください。");
+      setIsSigningOut(false);
     }
   }
 
@@ -45,11 +45,7 @@ export function UserMenu() {
           >
             <Avatar className="size-8 after:border-[#006591]/20">
               {avatarUrl ? (
-                <AvatarImage
-                  src={avatarUrl}
-                  alt=""
-                  referrerPolicy="no-referrer"
-                />
+                <AvatarImage src={avatarUrl} alt="" referrerPolicy="no-referrer" />
               ) : null}
               <AvatarFallback className="bg-[#006591] text-white">
                 <User className="size-4" />
@@ -76,7 +72,7 @@ export function UserMenu() {
             onSelect={() => void handleSignOut()}
           >
             <LogOut className="size-4" />
-            {isSigningOut ? 'ログアウト中…' : 'ログアウト'}
+            {isSigningOut ? "ログアウト中…" : "ログアウト"}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -90,5 +86,5 @@ export function UserMenu() {
         </p>
       ) : null}
     </div>
-  )
+  );
 }

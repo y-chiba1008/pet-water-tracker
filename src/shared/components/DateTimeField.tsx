@@ -1,14 +1,14 @@
-import type { ComponentProps } from 'react'
-import { Clock3, RefreshCw } from 'lucide-react'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
+import type { ComponentProps } from "react";
+import { Clock3, RefreshCw } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 type DateTimeFieldProps = {
-  id: string
-  error?: string
-  helperText?: string
-  onSetNow: () => void
-} & ComponentProps<'input'>
+  id: string;
+  error?: string;
+  helperText?: string;
+  onSetNow: () => void;
+} & ComponentProps<"input">;
 
 export function DateTimeField({
   id,
@@ -53,5 +53,5 @@ export function DateTimeField({
         <p className="text-xs leading-tight text-[#A8A29E]">{helperText}</p>
       ) : null}
     </div>
-  )
+  );
 }

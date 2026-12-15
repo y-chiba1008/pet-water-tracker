@@ -1,24 +1,20 @@
-import { Button } from '@/components/ui/button'
-import { cn } from '@/lib/utils'
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 type LoadingMessageProps = {
-  className?: string
-}
+  className?: string;
+};
 
 export function LoadingMessage({ className }: LoadingMessageProps) {
-  return (
-    <p className={cn('py-8 text-center text-sm text-[#78716C]', className)}>
-      読み込み中…
-    </p>
-  )
+  return <p className={cn("py-8 text-center text-sm text-[#78716C]", className)}>読み込み中…</p>;
 }
 
 type FetchErrorMessageProps = {
-  message: string
-  isRetrying: boolean
-  onRetry: () => void
-  className?: string
-}
+  message: string;
+  isRetrying: boolean;
+  onRetry: () => void;
+  className?: string;
+};
 
 export function FetchErrorMessage({
   message,
@@ -27,7 +23,7 @@ export function FetchErrorMessage({
   className,
 }: FetchErrorMessageProps) {
   return (
-    <div className={cn('flex flex-col items-center gap-3 py-8', className)}>
+    <div className={cn("flex flex-col items-center gap-3 py-8", className)}>
       <p className="text-center text-sm text-destructive" role="alert">
         {message}
       </p>
@@ -41,5 +37,5 @@ export function FetchErrorMessage({
         再読み込み
       </Button>
     </div>
-  )
+  );
 }

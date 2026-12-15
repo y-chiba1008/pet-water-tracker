@@ -1,38 +1,38 @@
-import type { ReactNode } from 'react'
-import { NavLink } from 'react-router'
-import { Bath, Droplet, NotebookPen, SlidersHorizontal } from 'lucide-react'
-import { UserMenu } from '@/shared/components/UserMenu'
-import { cn } from '@/lib/utils'
-import icon from '@/assets/icon.png'
+import type { ReactNode } from "react";
+import { NavLink } from "react-router";
+import { Bath, Droplet, NotebookPen, SlidersHorizontal } from "lucide-react";
+import { UserMenu } from "@/shared/components/UserMenu";
+import { cn } from "@/lib/utils";
+import icon from "@/assets/icon.png";
 
 const navItems = [
-  { to: '/', label: 'ホーム', icon: Droplet, end: true },
+  { to: "/", label: "ホーム", icon: Droplet, end: true },
   {
-    to: '/bowl-records',
-    label: '水皿交換',
+    to: "/bowl-records",
+    label: "水皿交換",
     icon: Bath,
     end: false,
   },
   {
-    to: '/individual-records',
-    label: '個別給水',
+    to: "/individual-records",
+    label: "個別給水",
     icon: NotebookPen,
     end: false,
   },
   {
-    to: '/bowls',
-    label: '水皿管理',
+    to: "/bowls",
+    label: "水皿管理",
     icon: SlidersHorizontal,
     end: false,
   },
-] as const
+] as const;
 
 type AppShellProps = {
-  title: string
-  children: ReactNode
+  title: string;
+  children: ReactNode;
   /** ページ固有のヘッダアクション（アカウントメニューの左側に並置） */
-  headerAction?: ReactNode
-}
+  headerAction?: ReactNode;
+};
 
 export function AppShell({ title, children, headerAction }: AppShellProps) {
   return (
@@ -46,11 +46,7 @@ export function AppShell({ title, children, headerAction }: AppShellProps) {
                 className="absolute -inset-1.5 rounded-full bg-gradient-to-r from-[#38BDF8]/30 to-[#ffb690]/40 blur-md transition-all duration-300 group-hover:blur-lg"
               />
               <div className="relative flex size-8 items-center justify-center rounded-full bg-white shadow-[0_8px_24px_rgba(120,113,108,0.12)]">
-                <img
-                  src={icon}
-                  alt=""
-                  className="size-full rounded-full object-contain"
-                />
+                <img src={icon} alt="" className="size-full rounded-full object-contain" />
               </div>
             </div>
             <div className="flex min-w-0 flex-col">
@@ -76,9 +72,9 @@ export function AppShell({ title, children, headerAction }: AppShellProps) {
       <nav className="fixed bottom-0 z-40 w-full bg-[#fff8f5] pb-[env(safe-area-inset-bottom,0px)] shadow-[0_-4px_16px_rgba(120,113,108,0.08)]">
         <div className="mx-auto grid h-16 max-w-screen-md grid-cols-4 items-center px-1">
           {navItems.map((item) => {
-            const Icon = item.icon
+            const Icon = item.icon;
 
-            if ('disabled' in item && item.disabled) {
+            if ("disabled" in item && item.disabled) {
               return (
                 <span
                   key={item.label}
@@ -90,7 +86,7 @@ export function AppShell({ title, children, headerAction }: AppShellProps) {
                     {item.label}
                   </span>
                 </span>
-              )
+              );
             }
 
             return (
@@ -100,10 +96,8 @@ export function AppShell({ title, children, headerAction }: AppShellProps) {
                 end={item.end}
                 className={({ isActive }) =>
                   cn(
-                    'flex h-full min-h-11 min-w-11 flex-col items-center justify-center gap-0.5 transition-colors duration-150 active:scale-95',
-                    isActive
-                      ? 'font-semibold text-[#006591]'
-                      : 'text-[#78716C]',
+                    "flex h-full min-h-11 min-w-11 flex-col items-center justify-center gap-0.5 transition-colors duration-150 active:scale-95",
+                    isActive ? "font-semibold text-[#006591]" : "text-[#78716C]",
                   )
                 }
               >
@@ -112,10 +106,10 @@ export function AppShell({ title, children, headerAction }: AppShellProps) {
                   {item.label}
                 </span>
               </NavLink>
-            )
+            );
           })}
         </div>
       </nav>
     </div>
-  )
+  );
 }

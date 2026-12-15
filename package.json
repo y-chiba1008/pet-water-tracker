@@ -1,9 +1,8 @@
 {
   "name": "pet-water-tracker",
-  "private": true,
   "version": "1.0.1",
+  "private": true,
   "type": "module",
-  "packageManager": "pnpm@11.9.0",
   "scripts": {
     "dev": "vite",
     "start-supabase": "vite",
@@ -65,5 +64,6 @@
     "typescript": "~6.0.2",
     "vite": "^8.3.0",
     "vitest": "^5.0.1"
-  }
+  },
+  "packageManager": "pnpm@11.9.0"
 }
