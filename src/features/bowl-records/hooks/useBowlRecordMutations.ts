@@ -23,7 +23,8 @@ export function useInsertStartRecord() {
 
   return useMutation({
     mutationFn: (input: InsertStartRecordInput) => insertStartRecord(input),
-    onSuccess: async () => {
+    // 失敗したときも、ほかの人の記録を反映するため再取得する
+    onSettled: async () => {
       await invalidateBowlRecordQueries(queryClient);
     },
   });
@@ -34,7 +35,8 @@ export function useUpdateEndRecord() {
 
   return useMutation({
     mutationFn: (input: UpdateEndRecordInput) => updateEndRecord(input),
-    onSuccess: async () => {
+    // 失敗したときも、ほかの人の記録を反映するため再取得する
+    onSettled: async () => {
       await invalidateBowlRecordQueries(queryClient);
     },
   });
@@ -45,7 +47,8 @@ export function useCompleteCycleAndStartNext() {
 
   return useMutation({
     mutationFn: (input: CompleteCycleAndStartNextInput) => completeCycleAndStartNext(input),
-    onSuccess: async () => {
+    // 失敗したときも、ほかの人の記録を反映するため再取得する
+    onSettled: async () => {
       await invalidateBowlRecordQueries(queryClient);
     },
   });

@@ -11,6 +11,7 @@ import {
   useInsertStartRecord,
   useUpdateEndRecord,
 } from "@/features/bowl-records/hooks/useBowlRecordMutations";
+import { getBowlRecordSaveErrorMessage } from "@/features/bowl-records/lib/bowlRecordErrors";
 import { dateTimeLocalToIso } from "@/shared/lib/dateTime";
 import type {
   ActiveCycleFormValues,
@@ -114,8 +115,8 @@ export function BowlRecordPage() {
       });
       restoreFocusToFormArea();
       setSuccessMessage("給水を開始しました。");
-    } catch {
-      setFormError("保存に失敗しました。もう一度お試しください。");
+    } catch (error) {
+      setFormError(getBowlRecordSaveErrorMessage(error));
     }
   }
 
@@ -144,7 +145,6 @@ export function BowlRecordPage() {
 
       await completeAndStart.mutateAsync({
         activeRecordId: activeCycle.id,
-        bowlId: effectiveBowlId,
         endTime: recordedAtIso,
         endAmountMl: values.endAmountMl,
         startTime: recordedAtIso,
@@ -153,8 +153,8 @@ export function BowlRecordPage() {
       });
       restoreFocusToFormArea();
       setSuccessMessage("水皿の交換を記録しました。");
-    } catch {
-      setFormError("保存に失敗しました。もう一度お試しください。");
+    } catch (error) {
+      setFormError(getBowlRecordSaveErrorMessage(error));
     }
   }
 

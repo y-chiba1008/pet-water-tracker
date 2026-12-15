@@ -174,7 +174,34 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      complete_cycle_and_start_next: {
+        Args: {
+          p_active_record_id: string
+          p_end_amount_ml: number
+          p_end_time: string
+          p_recorded_by: string
+          p_start_amount_ml: number
+          p_start_time: string
+        }
+        Returns: {
+          bowl_id: string
+          created_at: string
+          end_amount_ml: number | null
+          end_recorded_by: string | null
+          end_time: string | null
+          id: string
+          start_amount_ml: number
+          start_recorded_by: string
+          start_time: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "bowl_records"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
     }
     Enums: {
       [_ in never]: never
