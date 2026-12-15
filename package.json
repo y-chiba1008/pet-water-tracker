@@ -16,6 +16,7 @@
     "test": "vitest",
     "test:run": "vitest run",
     "test:coverage": "vitest run --coverage",
+    "test:mutation": "stryker run",
     "splinter": "bash scripts/check-splinter.sh",
     "gen-types": "supabase gen types typescript --local > src/shared/types/database.ts",
     "check-gen-types": "bash scripts/check-gen-types.sh",
@@ -43,6 +44,8 @@
     "zod": "^4.6.5"
   },
   "devDependencies": {
+    "@stryker-mutator/core": "^10.1.1",
+    "@stryker-mutator/vitest-runner": "^10.1.1",
     "@tailwindcss/vite": "^4.3.3",
     "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/react": "^16.3.3",

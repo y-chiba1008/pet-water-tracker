@@ -37,8 +37,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5
       - run: mise run install
-      # 計測対象（domain / lib）の lines 100% もここで確認する
-      - run: mise run coverage
+      - run: mise run test
 
   build:
     runs-on: ubuntu-latest

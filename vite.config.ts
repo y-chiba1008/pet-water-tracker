@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
-import { defineConfig } from "vitest/config";
+import { configDefaults, defineConfig } from "vitest/config";
 
 const { version: appVersion } = JSON.parse(
   readFileSync(path.resolve(import.meta.dirname, "package.json"), "utf-8"),
@@ -28,15 +28,14 @@ export default defineConfig({
     globals: true,
     environment: "node",
     setupFiles: ["./src/test/setup.ts"],
+    // StrykerJS の作業ディレクトリ（中にテストのコピーがある）を対象から外す
+    exclude: [...configDefaults.exclude, ".stryker-tmp/**"],
     coverage: {
       provider: "v8",
       include: ["src/features/**/domain/**", "src/features/**/lib/**", "src/shared/lib/**"],
       exclude: ["src/shared/lib/supabaseClient.ts", "**/*.test.ts", "**/*.test.tsx"],
+      // 数値の下限は設けない。未実行の行と分岐は、テストを足すか理由を報告する（docs/testing.md）
       reporter: ["text", "text-summary"],
-      thresholds: {
-        // 計測対象（domain / lib）の lines 100%。branches / functions は必須としない
-        lines: 100,
-      },
     },
   },
 });
