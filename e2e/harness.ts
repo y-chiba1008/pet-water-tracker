@@ -100,11 +100,14 @@ export function setupApp(): TestContext {
       locale: "ja-JP",
       timezoneId: "Asia/Tokyo",
     });
-    // 画面を開く前に、ログイン済みのセッションを入れておく
-    await browserContext.addInitScript(([key, value]) => window.localStorage.setItem(key, value), [
-      authStorageKey(supabase.url),
-      JSON.stringify(session),
-    ] as const);
+    // 画面を開く前に、ログイン済みのセッションを入れておく。遷移や再読み込みのたびに実行されるため、
+    // 画面が更新したセッションを古いもので上書きしないよう、まだ無いときだけ入れる
+    await browserContext.addInitScript(
+      ([key, value]) => {
+        if (window.localStorage.getItem(key) === null) window.localStorage.setItem(key, value);
+      },
+      [authStorageKey(supabase.url), JSON.stringify(session)] as const,
+    );
     const page = await browserContext.newPage();
     page.setDefaultTimeout(15_000);
     page.on("pageerror", (error) => pageErrors.push(error));

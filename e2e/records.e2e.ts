@@ -40,7 +40,7 @@ test("individual record is added to today's total", async () => {
   await openPage(page, `${baseUrl}/individual-records`, "個別給水");
   await page.getByRole("spinbutton", { name: "飲水量" }).fill("30");
   await page.getByRole("button", { name: "記録を保存する" }).click();
-  await expect.poll(textOf(statusMessage(page))).not.toBe("");
+  await expect.poll(textOf(statusMessage(page))).toContain("飲水量 30ml を記録しました。");
 
   await openPage(page, `${baseUrl}/`, "ホーム");
   await expect.poll(textOf(main(page))).toContain("今日の合計 30 ml");

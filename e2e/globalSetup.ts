@@ -37,18 +37,64 @@ function freePort(): Promise<number> {
   });
 }
 
-async function waitUntilReady(url: string, child: ChildProcess, log: () => string): Promise<void> {
+/** 起動待ちの間に終了したら false、時間内に応答しなければ例外を投げる。 */
+async function waitUntilReady(url: string, child: ChildProcess): Promise<boolean> {
   const deadline = Date.now() + 30_000;
   while (Date.now() < deadline) {
-    if (child.exitCode !== null || child.signalCode !== null) break;
+    if (child.exitCode !== null || child.signalCode !== null) return false;
     const ready = await fetch(url).then(
       (response) => response.ok,
       () => false,
     );
-    if (ready) return;
+    if (ready) return true;
     await new Promise((resolve) => setTimeout(resolve, 100));
   }
-  throw new Error(`vite preview の起動に失敗した:\n${log()}`);
+  return false;
+}
+
+async function stop(child: ChildProcess): Promise<void> {
+  if (child.exitCode !== null || child.signalCode !== null) return;
+  const exited = new Promise((resolve) => child.once("exit", resolve));
+  child.kill("SIGTERM");
+  await exited;
+}
+
+type Preview = { child: ChildProcess; baseUrl: string };
+
+/**
+ * vite preview を空きポートで起動する。空きポートを調べてから起動するまでの間に、
+ * ほかのプロセスに同じポートを取られることがあるため、数回までやり直す。
+ */
+async function startPreview(env: NodeJS.ProcessEnv): Promise<Preview> {
+  let log = "";
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const port = await freePort();
+    const child = spawn(
+      VITE,
+      [
+        "preview",
+        "--outDir",
+        OUT_DIR,
+        "--host",
+        "127.0.0.1",
+        "--port",
+        String(port),
+        "--strictPort",
+      ],
+      { cwd: ROOT, env },
+    );
+    log = "";
+    for (const stream of [child.stdout, child.stderr]) {
+      stream.on("data", (chunk: Buffer) => {
+        log += chunk.toString();
+      });
+    }
+    const baseUrl = `http://127.0.0.1:${port}`;
+    // 起動に失敗したときも、プロセスを残さない
+    if (await waitUntilReady(baseUrl, child)) return { child, baseUrl };
+    await stop(child);
+  }
+  throw new Error(`vite preview の起動に失敗した:\n${log}`);
 }
 
 export default async function setup(project: TestProject): Promise<() => Promise<void>> {
@@ -56,6 +102,8 @@ export default async function setup(project: TestProject): Promise<() => Promise
   // 実行中の環境変数は .env より優先されるため、手元の .env の接続先に関係なくローカルを向く
   const env = {
     ...process.env,
+    // Vitest が設定する NODE_ENV=test を引き継ぐと、開発用のビルドになるため、本番と同じにする
+    NODE_ENV: "production",
     VITE_SUPABASE_URL: supabase.url,
     VITE_SUPABASE_PUBLISHABLE_KEY: supabase.publishableKey,
   };
@@ -69,28 +117,9 @@ export default async function setup(project: TestProject): Promise<() => Promise
     throw new Error(`画面のビルドに失敗した:\n${build.stdout}\n${build.stderr}`);
   }
 
-  const port = await freePort();
-  const preview = spawn(
-    VITE,
-    ["preview", "--outDir", OUT_DIR, "--host", "127.0.0.1", "--port", String(port), "--strictPort"],
-    { cwd: ROOT, env },
-  );
-  let log = "";
-  for (const stream of [preview.stdout, preview.stderr]) {
-    stream.on("data", (chunk: Buffer) => {
-      log += chunk.toString();
-    });
-  }
-  const baseUrl = `http://127.0.0.1:${port}`;
-  await waitUntilReady(baseUrl, preview, () => log);
-
-  project.provide("baseUrl", baseUrl);
+  const preview = await startPreview(env);
+  project.provide("baseUrl", preview.baseUrl);
   project.provide("supabase", supabase);
 
-  return async () => {
-    if (preview.exitCode !== null || preview.signalCode !== null) return;
-    const exited = new Promise((resolve) => preview.once("exit", resolve));
-    preview.kill("SIGTERM");
-    await exited;
-  };
+  return () => stop(preview.child);
 }

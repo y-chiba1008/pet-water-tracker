@@ -17,9 +17,10 @@ export function readLocalSupabase(): LocalSupabase {
       encoding: "utf8",
       stdio: ["ignore", "pipe", "pipe"],
     });
-  } catch {
+  } catch (error) {
     throw new Error(
       "ローカルの Supabase に接続できない。`pnpm exec supabase start` で起動してから実行する",
+      { cause: error },
     );
   }
   const status = JSON.parse(output) as Record<string, string | undefined>;

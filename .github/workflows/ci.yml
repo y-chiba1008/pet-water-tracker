@@ -60,6 +60,8 @@ jobs:
   # 代表ケースで、画面・Supabase・DB がつながって動くことを確かめる
   e2e:
     runs-on: ubuntu-latest
+    # Supabase の起動やブラウザの操作が止まったときに、既定の6時間まで待たない
+    timeout-minutes: 20
     # config.toml が env(...) で参照するため、値の中身は問わないがダミーを渡す必要がある
     env:
       GOOGLE_CLIENT_ID: dummy-client-id
