@@ -36,7 +36,8 @@ run = "pnpm build"
 
 [tasks."sec:leaks"]
 description = "gitleaks で現在のブランチの全履歴の秘密情報を検査（誤検知は .gitleaksignore に記載する）"
-run = "gitleaks git --redact --no-banner ."
+# 既定では全ブランチ（--all）を検査するため、HEAD から辿れる履歴に絞る
+run = "gitleaks git --log-opts=HEAD --redact --no-banner ."
 
 [tasks."db:check"]
 description = "DB の検査（splinter と型定義の一致）。ローカルの Supabase を起動し、db reset した状態で実行する"
