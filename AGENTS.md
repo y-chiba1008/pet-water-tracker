@@ -160,7 +160,8 @@ create or replace function private.is_authorized(uid uuid) returns boolean ...
 -- users テーブルに uid が存在すれば true を返す（現状は認証済み = 許可）
 ```
 
-- 各テーブルの SELECT / INSERT / UPDATE ポリシーはすべて `private.is_authorized(auth.uid())` を条件とする
+- `users` 以外の各テーブル（`bowls` / `bowl_records` / `individual_records`）の SELECT / INSERT / UPDATE ポリシーはすべて `private.is_authorized(auth.uid())` を条件とする
+- `users` は認可の元になる表のため、SELECT のみ許可する（INSERT / UPDATE のポリシーと GRANT は持たない。作成はトリガー `on_auth_user_created` が行う）
 - **将来「家」単位の共有を導入する際**は、この関数の中身のみを差し替える（各テーブルのポリシー定義変更は不要）
 
 ### トリガー
