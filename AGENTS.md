@@ -219,6 +219,7 @@ lint・型チェック・テストなどの検査は mise のタスクにまと�
 | 型チェック（テストファイルを含む）       | `mise run typecheck` |
 | テスト                                   | `mise run test`      |
 | カバレッジ                               | `mise run coverage`  |
+| ミューテーションテスト（手動）           | `mise run mutation`  |
 | ビルド                                   | `mise run build`     |
 | 秘密情報の検査（現在のブランチの全履歴） | `mise run sec:leaks` |
 | DB の検査（splinter と型定義の一致）     | `mise run db:check`  |
@@ -239,8 +240,11 @@ pnpm seed-users
 # テスト
 pnpm test:run
 
-# カバレッジ（計測対象の lines 100%）
+# カバレッジ（計測対象は domain / lib。数値の下限は設けない）
 pnpm test:coverage
+
+# ミューテーションテスト（StrykerJS。数分かかる。手動で実行する）
+pnpm test:mutation
 
 # Lint（oxlint-tsgolint で型情報を使うルールも検査する）
 pnpm lint
@@ -268,11 +272,11 @@ pnpm check-gen-types
 
 ## CI（GitHub Actions）
 
-| ワークフロー                      | トリガー                                         | 内容                                                                                                                                                                             |
-| --------------------------------- | ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `.github/workflows/ci.yml`        | PR全般 / `main` への push                        | `lint`（oxlint と oxfmt の整形チェック） / `typecheck` / `test`（カバレッジ込み） / `build` / `secrets`（gitleaks）を別ジョブで並列に実行し、集約ジョブ `check` で結果をまとめる |
-| `.github/workflows/db.yml`        | `supabase/**` などを含む PR                      | ローカル Supabase を起動して `db reset` → `mise run db:check`（`pnpm splinter` と `pnpm check-gen-types`）                                                                       |
-| `.github/workflows/db-deploy.yml` | `supabase/migrations/**` を含む `main` への push | 承認後に `supabase link` → `supabase db push` でリモートへマイグレーション適用                                                                                                   |
+| ワークフロー                      | トリガー                                         | 内容                                                                                                                                                           |
+| --------------------------------- | ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `.github/workflows/ci.yml`        | PR全般 / `main` への push                        | `lint`（oxlint と oxfmt の整形チェック） / `typecheck` / `test` / `build` / `secrets`（gitleaks）を別ジョブで並列に実行し、集約ジョブ `check` で結果をまとめる |
+| `.github/workflows/db.yml`        | `supabase/**` などを含む PR                      | ローカル Supabase を起動して `db reset` → `mise run db:check`（`pnpm splinter` と `pnpm check-gen-types`）                                                     |
+| `.github/workflows/db-deploy.yml` | `supabase/migrations/**` を含む `main` への push | 承認後に `supabase link` → `supabase db push` でリモートへマイグレーション適用                                                                                 |
 
 - `db.yml` の型定義チェックがあるため、マイグレーションを変更したら `pnpm gen-types` の結果を必ずコミットする
 - `db-deploy.yml` は GitHub Environment `production` の承認待ちで停止する。Secrets は `SUPABASE_ACCESS_TOKEN` / `SUPABASE_DB_PASSWORD` / `SUPABASE_PROJECT_ID` が必要
@@ -320,9 +324,11 @@ pnpm check-gen-types
 
 - **テスト対象を絞る**: `domain/`・Zod スキーマ・日付/エラーパース等の `lib/`。見た目用コンポーネント・Repository・薄い hook は原則書かない
 - **Page の通信失敗 UI** は Testing Library でピンポイントに書いてよい（hook をモックして定型文を確認）
-- **計測対象も domain / lib に限定**する（UI / api は除外。Page テストも lines 100% の対象外）
-- 計測対象内は **lines 100%** を目指す（アプリ全体の 100% は目指さない）
-- 異常系・境界など手動確認しにくい分岐にアサーションを置く
+- **計測対象も domain / lib に限定**する（UI / api は除外。Page テストも計測対象外）
+- カバレッジの数値の目標と下限は設けない。テストを作成・変更したら `mise run coverage` を実行し、未実行の行と分岐のうち動作の確認が必要なものにはテストを足す。テストを足さない箇所は、理由とともに報告する
+- 数値を上げるためだけのテストは書かない。異常系・境界など手動確認しにくい分岐にアサーションを置く
+- テストの抜けを探すには、`mise run mutation`（StrykerJS）を手動で実行する。CI には入れず、スコアの下限も設けない。単体テストを作成・更新するとき、コードを手で書き換えてテストが失敗するかを確かめる作業を自力で行わない
+- テストは `docs/testing.md` の「レビューの観点」で確認する
 
 ### スタイリング / UIデザイン
 
@@ -402,7 +408,8 @@ git push origin vX.Y.Z
 mise run build      # ビルドエラーがないことを確認
 mise run lint       # Lint 警告・エラーがなく、整形済みであることを確認
 mise run typecheck  # テストファイルを含めて型エラーがないことを確認
-mise run coverage   # テストが通り、計測対象の lines 100% を満たすことを確認（CI の test ジョブと同じ）
+mise run test       # テストが通ることを確認（CI の test ジョブと同じ）
+mise run coverage   # テストを作成・変更したとき。未実行の行と分岐を確認し、テストを足さない箇所は理由とともに報告する
 ```
 
 警告を残したままにしない。

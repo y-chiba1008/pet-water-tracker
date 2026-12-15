@@ -34,6 +34,10 @@ run = "pnpm test:run"
 description = "vitest のカバレッジを計測"
 run = "pnpm test:coverage"
 
+[tasks.mutation]
+description = "StrykerJS で domain / lib のミューテーションテストを実行（数分かかる。手動で実行し、CI には入れない）"
+run = "pnpm test:mutation"
+
 [tasks.build]
 description = "本番用にビルド（dist）"
 run = "pnpm build"
