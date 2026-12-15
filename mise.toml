@@ -1,0 +1,44 @@
+# ツールのバージョンとタスクを管理する。リポジトリ直下で `mise run <タスク名>` を実行する
+# Dependabot はここを更新しないため、ツールのバージョンは手動で更新する
+[tools]
+node = "24.22.1"
+# package.json の packageManager と揃える
+pnpm = "11.9.0"
+gitleaks = "8.30.1"
+
+[tasks.install]
+description = "依存を lockfile のとおりにインストール"
+run = "pnpm install --frozen-lockfile"
+
+[tasks.dev]
+description = "開発サーバを起動"
+run = "pnpm dev"
+
+[tasks.lint]
+description = "oxlint の lint"
+run = "pnpm lint"
+
+[tasks.typecheck]
+description = "tsc の型チェック（テストファイルと設定ファイルを含む）"
+run = "pnpm typecheck"
+
+[tasks.test]
+description = "vitest を1回実行"
+run = "pnpm test:run"
+
+[tasks.coverage]
+description = "vitest のカバレッジを計測"
+run = "pnpm test:coverage"
+
+[tasks.build]
+description = "本番用にビルド（dist）"
+run = "pnpm build"
+
+[tasks."sec:leaks"]
+description = "gitleaks で現在のブランチの全履歴の秘密情報を検査（誤検知は .gitleaksignore に記載する）"
+# 既定では全ブランチ（--all）を検査するため、HEAD から辿れる履歴に絞る
+run = "gitleaks git --log-opts=HEAD --redact --no-banner ."
+
+[tasks."db:check"]
+description = "DB の検査（splinter と型定義の一致）。ローカルの Supabase を起動し、db reset した状態で実行する"
+run = ["pnpm splinter", "pnpm check-gen-types"]

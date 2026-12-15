@@ -44,8 +44,8 @@ const mockedUseCreateBowl = vi.mocked(useCreateBowl)
 const mockedUseUpdateBowlName = vi.mocked(useUpdateBowlName)
 const mockedUseDeactivateBowl = vi.mocked(useDeactivateBowl)
 
-function idleMutation() {
-  return asHookResult({
+function idleMutation<T>(): T {
+  return asHookResult<T>({
     mutateAsync: vi.fn(),
     isPending: false,
   })

@@ -5,32 +5,70 @@ on:
   push:
     branches: [main]
 
+permissions:
+  contents: read
+
 # 連続 push したときに古い実行を打ち切る
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# ツールのバージョンは mise.toml で揃える
 jobs:
-  check:
+  lint:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5
+      - run: mise run install
+      - run: mise run lint
 
-      - uses: pnpm/action-setup@v6
+  typecheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5
+      - run: mise run install
+      - run: mise run typecheck
 
-      - uses: actions/setup-node@v7
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5
+      - run: mise run install
+      # 計測対象（domain / lib）の lines 100% もここで確認する
+      - run: mise run coverage
+
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5
+      - run: mise run install
+      - run: mise run build
+
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
         with:
-          node-version: 24
-          cache: pnpm
+          # 全履歴を検査するため、すべてのコミットを取得する
+          fetch-depth: 0
+      - uses: jdx/mise-action@v5
+      - run: mise run sec:leaks
 
-      - run: pnpm install --frozen-lockfile
-
-      - name: Lint
-        run: pnpm lint
-
-      - name: Test
-        run: pnpm test:coverage
-
-      # tsc -b を含むため、型チェックもここで兼ねる
-      - name: Build
-        run: pnpm build
+  # ルールセット「main protection」の必須チェック。上のジョブがすべて成功したときだけ成功する
+  # ジョブを追加したら needs にも加える
+  check:
+    if: always()
+    needs: [lint, typecheck, test, build, secrets]
+    runs-on: ubuntu-latest
+    steps:
+      - name: すべてのジョブが成功したか確認
+        # 失敗・キャンセル・スキップのいずれかがあれば失敗にする
+        run: |
+          if [ "${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped') }}" = "true" ]; then
+            echo "成功しなかったジョブがあります"
+            exit 1
+          fi

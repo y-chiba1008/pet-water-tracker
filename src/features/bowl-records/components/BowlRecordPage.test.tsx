@@ -48,8 +48,8 @@ const mockedUseUpdateEndRecord = vi.mocked(useUpdateEndRecord)
 const mockedUseCompleteCycleAndStartNext = vi.mocked(useCompleteCycleAndStartNext)
 const mockedUseAuth = vi.mocked(useAuth)
 
-function idleMutation() {
-  return asHookResult({
+function idleMutation<T>(): T {
+  return asHookResult<T>({
     mutateAsync: vi.fn(),
     isPending: false,
   })

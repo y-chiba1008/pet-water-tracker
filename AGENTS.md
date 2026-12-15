@@ -29,6 +29,8 @@
 | Linter | oxlint | — |
 | テスト | Vitest | — |
 | パッケージマネージャ | pnpm | — |
+| ツールのバージョン管理 | mise（node / pnpm / gitleaks） | — |
+| 秘密情報の検査 | gitleaks | — |
 
 ---
 
@@ -207,6 +209,20 @@ GOOGLE_CLIENT_SECRET=your-google-client-secret
 
 ## よく使うコマンド
 
+ツールのバージョン（node / pnpm / gitleaks）は `mise.toml` で固定している。初回は `mise install` を実行する。
+lint・型チェック・テストなどの検査は mise のタスクにまとめてあり、CI も同じタスクを使う。
+
+| 目的 | コマンド |
+|---|---|
+| 依存のインストール | `mise run install` |
+| lint | `mise run lint` |
+| 型チェック（テストファイルを含む） | `mise run typecheck` |
+| テスト | `mise run test` |
+| カバレッジ | `mise run coverage` |
+| ビルド | `mise run build` |
+| 秘密情報の検査（現在のブランチの全履歴） | `mise run sec:leaks` |
+| DB の検査（splinter と型定義の一致） | `mise run db:check` |
+
 ```bash
 # 開発サーバー起動
 pnpm dev
@@ -229,6 +245,9 @@ pnpm test:coverage
 # Lint
 pnpm lint
 
+# 型チェック（tsc -b。テストファイルは tsconfig.test.json で対象にしている）
+pnpm typecheck
+
 # DBアドバイス（splinter）
 # ※ supabase-cli のバンドル版は古いため、最新版を GitHub から直接取得して実行している
 # WARN / ERROR、または SECURITY カテゴリの指摘があれば異常終了する
@@ -247,14 +266,19 @@ pnpm check-gen-types
 
 | ワークフロー | トリガー | 内容 |
 |---|---|---|
-| `.github/workflows/ci.yml` | PR全般 / `main` への push | `pnpm lint` → `pnpm test:run` → `pnpm build`（`tsc -b` 込み） |
-| `.github/workflows/db.yml` | `supabase/**` などを含む PR | ローカル Supabase を起動して `db reset` → `pnpm splinter` → `pnpm check-gen-types` |
+| `.github/workflows/ci.yml` | PR全般 / `main` への push | `lint` / `typecheck` / `test`（カバレッジ込み） / `build` / `secrets`（gitleaks）を別ジョブで並列に実行し、集約ジョブ `check` で結果をまとめる |
+| `.github/workflows/db.yml` | `supabase/**` などを含む PR | ローカル Supabase を起動して `db reset` → `mise run db:check`（`pnpm splinter` と `pnpm check-gen-types`） |
 | `.github/workflows/db-deploy.yml` | `supabase/migrations/**` を含む `main` への push | 承認後に `supabase link` → `supabase db push` でリモートへマイグレーション適用 |
 
 - `db.yml` の型定義チェックがあるため、マイグレーションを変更したら `pnpm gen-types` の結果を必ずコミットする
 - `db-deploy.yml` は GitHub Environment `production` の承認待ちで停止する。Secrets は `SUPABASE_ACCESS_TOKEN` / `SUPABASE_DB_PASSWORD` / `SUPABASE_PROJECT_ID` が必要
 - `db push` はマイグレーションのみを反映する。`config.toml` の認証設定は自動化せず、ダッシュボードで手動設定する（`docs/deploy-guide.md` 参照）
+- gitleaks の誤検知は、該当の fingerprint を `.gitleaksignore` に書いて除外する
+- `main` のルールセット「main protection」は `check` だけを必須チェックにしている。`ci.yml` にジョブを追加したら、`check` の `needs` にも加える
+- ワークフローはすべて `jdx/mise-action` でツールを用意し、`mise.toml` のバージョンを使う
 - 依存更新は `.github/dependabot.yml` で週次（minor / patch はグループ化）
+- 依存のバージョンは `package.json` で完全固定せず、`pnpm-lock.yaml`（CI の `--frozen-lockfile`）で固定する
+- Dependabot は `mise.toml` のツールと `package.json` の `packageManager` を更新しない。これらは手動で更新し、pnpm のバージョンは両者で揃える
 
 ---
 
@@ -362,8 +386,10 @@ git push origin vX.Y.Z
 ### コード修正後
 
 ```bash
-pnpm build   # ビルドエラーがないことを確認
-pnpm lint    # Lint 警告・エラーがないことを確認
+mise run build      # ビルドエラーがないことを確認
+mise run lint       # Lint 警告・エラーがないことを確認
+mise run typecheck  # テストファイルを含めて型エラーがないことを確認
+mise run coverage   # テストが通り、計測対象の lines 100% を満たすことを確認（CI の test ジョブと同じ）
 ```
 
 警告を残したままにしない。
