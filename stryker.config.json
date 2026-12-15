@@ -4,10 +4,10 @@
   "plugins": ["@stryker-mutator/vitest-runner"],
   "coverageAnalysis": "perTest",
   "mutate": [
-    "src/features/**/domain/**/*.ts",
-    "src/features/**/lib/**/*.ts",
-    "src/shared/lib/**/*.ts",
-    "!src/**/*.test.ts",
+    "src/features/**/domain/**/*.{ts,tsx}",
+    "src/features/**/lib/**/*.{ts,tsx}",
+    "src/shared/lib/**/*.{ts,tsx}",
+    "!src/**/*.test.{ts,tsx}",
     "!src/shared/lib/supabaseClient.ts"
   ],
   "reporters": ["clear-text", "progress", "html"],

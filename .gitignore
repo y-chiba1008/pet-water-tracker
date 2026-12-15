@@ -28,8 +28,8 @@ dist-ssr
 *.sw?
 
 # StrykerJS（ミューテーションテスト）の作業ディレクトリとレポート
-.stryker-tmp
-reports
+/.stryker-tmp/
+/reports/
 
 # supabase
 supabase/snippets

@@ -106,7 +106,7 @@ GOOGLE_CLIENT_SECRET=your-google-client-secret
 | `pnpm seed-users`    | 許可ユーザーを Admin API で事前作成                                   |
 | `pnpm splinter`      | [splinter](https://github.com/supabase/splinter) でDBアドバイスを確認 |
 
-mise のタスク（`mise run lint`（lint と整形チェック）、`mise run format`、`mise run typecheck`、`mise run test`、`mise run coverage`、`mise run mutation`、`mise run build`、`mise run sec:leaks`、`mise run db:check`）からも同じ検査を実行できます。CI も mise のタスクを使います。一覧は `mise tasks` で確認できます。
+mise のタスク（`mise run lint`（lint と整形チェック）、`mise run format`、`mise run typecheck`、`mise run test`、`mise run coverage`、`mise run build`、`mise run sec:leaks`、`mise run db:check`）からも同じ検査を実行できます。CI も mise のタスクを使います。ミューテーションテスト（`mise run mutation`）は数分かかるため CI には入れておらず、手動で実行します。一覧は `mise tasks` で確認できます。
 
 ---
 

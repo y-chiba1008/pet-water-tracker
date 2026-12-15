@@ -6,6 +6,11 @@ updates:
       interval: weekly
     open-pull-requests-limit: 5
     groups:
+      # StrykerJS の core と vitest-runner はバージョンを揃える必要があるため、メジャー更新を含めて 1 本の PR にまとめる
+      # 依存は最初に一致したグループに入るので、minor-and-patch より前に置く
+      stryker:
+        patterns:
+          - "@stryker-mutator/*"
       # minor / patch は 1 本の PR にまとめる
       minor-and-patch:
         update-types:
