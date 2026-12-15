@@ -78,6 +78,31 @@ describe("aggregateDailyAmounts", () => {
     expect(totals.get("2026-09-22")).toBe(0);
     expect(totals.has("2026-09-22")).toBe(true);
   });
+
+  it("treats an abnormal bowl record (end greater than start) as 0 instead of subtracting", () => {
+    const totals = aggregateDailyAmounts(
+      [
+        {
+          end_time: new Date(2026, 8, 22, 10, 0).toISOString(),
+          start_amount_ml: 200,
+          end_amount_ml: 250,
+        },
+        {
+          end_time: new Date(2026, 8, 22, 18, 0).toISOString(),
+          start_amount_ml: 200,
+          end_amount_ml: 150,
+        },
+      ],
+      [
+        {
+          recorded_at: new Date(2026, 8, 22, 12, 0).toISOString(),
+          amount_ml: 20,
+        },
+      ],
+    );
+
+    expect(totals.get("2026-09-22")).toBe(0 + 50 + 20);
+  });
 });
 
 describe("buildDailySeries", () => {
