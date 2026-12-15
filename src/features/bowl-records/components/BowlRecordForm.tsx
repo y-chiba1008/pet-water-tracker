@@ -32,8 +32,8 @@ const END_PRESETS = [
 const START_PRESETS = [
   { label: "150ml", value: 150 },
   { label: "200ml", value: 200 },
-  { label: "250ml", value: 250 },
   { label: "300ml", value: 300 },
+  { label: "500ml", value: 500 },
 ] as const;
 
 type BowlRecordFormProps = {
