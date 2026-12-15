@@ -12,7 +12,7 @@ vi.mock('@/shared/components/AppShell', () => ({
 }))
 
 vi.mock('@/features/visualization/hooks/useDailySummary', () => ({
-  useDailySummary: vi.fn(),
+  useDailySummary: vi.fn<typeof useDailySummary>(),
 }))
 
 const mockedUseDailySummary = vi.mocked(useDailySummary)
@@ -24,7 +24,7 @@ describe('HomePage error UI', () => {
 
   it('shows the fetch failure message and reloads on click', async () => {
     const user = userEvent.setup()
-    const refetch = vi.fn()
+    const refetch = vi.fn<() => void>()
     mockedUseDailySummary.mockReturnValue(
       asHookResult({
         data: undefined,

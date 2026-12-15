@@ -9,11 +9,11 @@ import { useAuth } from '@/features/login/hooks/useAuth'
 import { asHookResult } from '@/test/asHookResult'
 
 vi.mock('@/features/login/api/authRepository', () => ({
-  signInWithGoogle: vi.fn(),
+  signInWithGoogle: vi.fn<typeof signInWithGoogle>(),
 }))
 
 vi.mock('@/features/login/hooks/useAuth', () => ({
-  useAuth: vi.fn(),
+  useAuth: vi.fn<typeof useAuth>(),
 }))
 
 const mockedSignInWithGoogle = vi.mocked(signInWithGoogle)

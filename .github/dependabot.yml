@@ -11,6 +11,9 @@ updates:
         update-types:
           - minor
           - patch
+        # oxfmt は 0.x でパッチ更新でも整形結果が変わることがあるため、単独の PR にする
+        exclude-patterns:
+          - oxfmt
 
   - package-ecosystem: github-actions
     directory: /

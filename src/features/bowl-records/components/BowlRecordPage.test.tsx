@@ -22,22 +22,22 @@ vi.mock('@/shared/components/AppShell', () => ({
 }))
 
 vi.mock('@/features/bowls/hooks/useBowls', () => ({
-  useBowls: vi.fn(),
+  useBowls: vi.fn<typeof useBowls>(),
 }))
 
 vi.mock('@/features/bowl-records/hooks/useActiveCycle', () => ({
-  useActiveCycles: vi.fn(),
-  useLatestCompletedCycle: vi.fn(),
+  useActiveCycles: vi.fn<typeof useActiveCycles>(),
+  useLatestCompletedCycle: vi.fn<typeof useLatestCompletedCycle>(),
 }))
 
 vi.mock('@/features/bowl-records/hooks/useBowlRecordMutations', () => ({
-  useInsertStartRecord: vi.fn(),
-  useUpdateEndRecord: vi.fn(),
-  useCompleteCycleAndStartNext: vi.fn(),
+  useInsertStartRecord: vi.fn<typeof useInsertStartRecord>(),
+  useUpdateEndRecord: vi.fn<typeof useUpdateEndRecord>(),
+  useCompleteCycleAndStartNext: vi.fn<typeof useCompleteCycleAndStartNext>(),
 }))
 
 vi.mock('@/features/login/hooks/useAuth', () => ({
-  useAuth: vi.fn(),
+  useAuth: vi.fn<typeof useAuth>(),
 }))
 
 const mockedUseBowls = vi.mocked(useBowls)
@@ -50,7 +50,7 @@ const mockedUseAuth = vi.mocked(useAuth)
 
 function idleMutation<T>(): T {
   return asHookResult<T>({
-    mutateAsync: vi.fn(),
+    mutateAsync: vi.fn<() => Promise<void>>(),
     isPending: false,
   })
 }
@@ -74,8 +74,8 @@ describe('BowlRecordPage error UI', () => {
 
   it('shows the fetch failure message and reloads on click', async () => {
     const user = userEvent.setup()
-    const refetchBowls = vi.fn()
-    const refetchCycles = vi.fn()
+    const refetchBowls = vi.fn<() => void>()
+    const refetchCycles = vi.fn<() => void>()
 
     mockedUseBowls.mockReturnValue(
       asHookResult({

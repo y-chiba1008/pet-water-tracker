@@ -8,11 +8,11 @@ import { useAuth } from '@/features/login/hooks/useAuth'
 import { asHookResult } from '@/test/asHookResult'
 
 vi.mock('@/features/login/api/authRepository', () => ({
-  signOut: vi.fn(),
+  signOut: vi.fn<typeof signOut>(),
 }))
 
 vi.mock('@/features/login/hooks/useAuth', () => ({
-  useAuth: vi.fn(),
+  useAuth: vi.fn<typeof useAuth>(),
 }))
 
 const mockedSignOut = vi.mocked(signOut)

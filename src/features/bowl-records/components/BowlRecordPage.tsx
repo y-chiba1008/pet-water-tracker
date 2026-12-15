@@ -216,13 +216,12 @@ export function BowlRecordPage() {
         ) : null}
 
         {successMessage ? (
-          <div
-            role="status"
+          <output
             className="fixed bottom-20 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-full bg-white px-4 py-2 text-sm text-[#292524] shadow-xl"
           >
             <span className="font-medium text-[#0284C7]">✓</span>
             {successMessage}
-          </div>
+          </output>
         ) : null}
       </div>
     </AppShell>

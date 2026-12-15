@@ -5,17 +5,13 @@ describe('bowlFormSchema', () => {
   it('accepts a valid bowl name', () => {
     const result = bowlFormSchema.safeParse({ name: 'リビング' })
     expect(result.success).toBe(true)
-    if (result.success) {
-      expect(result.data.name).toBe('リビング')
-    }
+    expect(result.data?.name).toBe('リビング')
   })
 
   it('trims whitespace', () => {
     const result = bowlFormSchema.safeParse({ name: '  寝室  ' })
     expect(result.success).toBe(true)
-    if (result.success) {
-      expect(result.data.name).toBe('寝室')
-    }
+    expect(result.data?.name).toBe('寝室')
   })
 
   it('rejects empty names', () => {

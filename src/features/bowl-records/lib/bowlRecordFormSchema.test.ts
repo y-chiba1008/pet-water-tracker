@@ -47,11 +47,9 @@ describe('createNoActiveCycleFormSchema', () => {
       startAmountMl: 250,
     })
     expect(result.success).toBe(false)
-    if (!result.success) {
-      expect(result.error.issues[0]?.message).toBe(
-        '現在時刻以前の日時を入力してください。',
-      )
-    }
+    expect(result.error?.issues[0]?.message).toBe(
+      '現在時刻以前の日時を入力してください。',
+    )
   })
 
   it('rejects empty datetime and out-of-range amounts', () => {
@@ -97,9 +95,7 @@ describe('createActiveCycleFormSchema', () => {
       endAmountMl: 80,
     })
     expect(result.success).toBe(true)
-    if (result.success) {
-      expect(result.data.startAmountMl).toBeUndefined()
-    }
+    expect(result.data?.startAmountMl).toBeUndefined()
   })
 
   it('accepts end and start submission', () => {
@@ -114,9 +110,7 @@ describe('createActiveCycleFormSchema', () => {
       startAmountMl: 250,
     })
     expect(result.success).toBe(true)
-    if (result.success) {
-      expect(result.data.startAmountMl).toBe(250)
-    }
+    expect(result.data?.startAmountMl).toBe(250)
   })
 
   it('rejects missing end amount', () => {
@@ -144,13 +138,11 @@ describe('createActiveCycleFormSchema', () => {
       endAmountMl: 250,
     })
     expect(result.success).toBe(false)
-    if (!result.success) {
-      expect(
-        result.error.issues.some(
-          (issue) => issue.message === '終了容量は開始容量以下にしてください。',
-        ),
-      ).toBe(true)
-    }
+    expect(
+      result.error?.issues.some(
+        (issue) => issue.message === '終了容量は開始容量以下にしてください。',
+      ),
+    ).toBe(true)
   })
 
   it('rejects datetime before previous start time', () => {
@@ -164,10 +156,8 @@ describe('createActiveCycleFormSchema', () => {
       endAmountMl: 80,
     })
     expect(result.success).toBe(false)
-    if (!result.success) {
-      expect(result.error.issues[0]?.message).toBe(
-        '前回の記録時刻以降の日時を入力してください。',
-      )
-    }
+    expect(result.error?.issues[0]?.message).toBe(
+      '前回の記録時刻以降の日時を入力してください。',
+    )
   })
 })

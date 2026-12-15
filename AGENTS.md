@@ -26,7 +26,8 @@
 | グラフ | Recharts | — |
 | バックエンド / DB | Supabase (PostgreSQL) | — |
 | 認証 | Supabase Auth（Google SSO のみ） | — |
-| Linter | oxlint | — |
+| Linter | oxlint（`--type-aware`） | — |
+| フォーマッター | oxfmt | — |
 | テスト | Vitest | — |
 | パッケージマネージャ | pnpm | — |
 | ツールのバージョン管理 | mise（node / pnpm / gitleaks） | — |
@@ -215,7 +216,8 @@ lint・型チェック・テストなどの検査は mise のタスクにまと�
 | 目的 | コマンド |
 |---|---|
 | 依存のインストール | `mise run install` |
-| lint | `mise run lint` |
+| lint と整形チェック | `mise run lint` |
+| 整形 | `mise run format` |
 | 型チェック（テストファイルを含む） | `mise run typecheck` |
 | テスト | `mise run test` |
 | カバレッジ | `mise run coverage` |
@@ -242,8 +244,12 @@ pnpm test:run
 # カバレッジ（計測対象の lines 100%）
 pnpm test:coverage
 
-# Lint
+# Lint（oxlint-tsgolint で型情報を使うルールも検査する）
 pnpm lint
+
+# 整形（oxfmt）と整形チェック
+pnpm format
+pnpm format:check
 
 # 型チェック（tsc -b。テストファイルは tsconfig.test.json で対象にしている）
 pnpm typecheck
@@ -266,7 +272,7 @@ pnpm check-gen-types
 
 | ワークフロー | トリガー | 内容 |
 |---|---|---|
-| `.github/workflows/ci.yml` | PR全般 / `main` への push | `lint` / `typecheck` / `test`（カバレッジ込み） / `build` / `secrets`（gitleaks）を別ジョブで並列に実行し、集約ジョブ `check` で結果をまとめる |
+| `.github/workflows/ci.yml` | PR全般 / `main` への push | `lint`（oxlint と oxfmt の整形チェック） / `typecheck` / `test`（カバレッジ込み） / `build` / `secrets`（gitleaks）を別ジョブで並列に実行し、集約ジョブ `check` で結果をまとめる |
 | `.github/workflows/db.yml` | `supabase/**` などを含む PR | ローカル Supabase を起動して `db reset` → `mise run db:check`（`pnpm splinter` と `pnpm check-gen-types`） |
 | `.github/workflows/db-deploy.yml` | `supabase/migrations/**` を含む `main` への push | 承認後に `supabase link` → `supabase db push` でリモートへマイグレーション適用 |
 
@@ -276,7 +282,7 @@ pnpm check-gen-types
 - gitleaks の誤検知は、該当の fingerprint を `.gitleaksignore` に書いて除外する
 - `main` のルールセット「main protection」は `check` だけを必須チェックにしている。`ci.yml` にジョブを追加したら、`check` の `needs` にも加える
 - ワークフローはすべて `jdx/mise-action` でツールを用意し、`mise.toml` のバージョンを使う
-- 依存更新は `.github/dependabot.yml` で週次（minor / patch はグループ化）
+- 依存更新は `.github/dependabot.yml` で週次（minor / patch はグループ化）。oxfmt は 0.x でパッチ更新でも整形結果が変わることがあるため、グループから外して単独の PR にする
 - 依存のバージョンは `package.json` で完全固定せず、`pnpm-lock.yaml`（CI の `--frozen-lockfile`）で固定する
 - Dependabot は `mise.toml` のツールと `package.json` の `packageManager` を更新しない。これらは手動で更新し、pnpm のバージョンは両者で揃える
 
@@ -289,6 +295,15 @@ pnpm check-gen-types
 - 関数コンポーネントのみ使用（クラスコンポーネント禁止）
 - パスエイリアスは `@/` を使用（`src/` にマッピング）
 - `import type` を活用して型インポートを明示する
+
+### Lint / 整形
+
+- 整形は oxfmt の既定値（ダブルクォート、セミコロンあり、1行100文字）に従う。設定は `.oxfmtrc.json`
+- lint は oxlint で、設定は `.oxlintrc.json`。`correctness` カテゴリと、セキュリティ系のルール（`no-new-func`、`react/no-danger`、`react/jsx-no-target-blank` など）をエラーにしている
+- `oxlint-tsgolint` で型情報を使うルールも検査する。`no-floating-promises` / `no-misused-promises` / `await-thenable` がエラーになるので、Promise は `await` するか、待たない理由があれば `void` を付ける
+- 違反はルールを緩めずにコードを直す。テストでは `vi.fn<typeof 関数>()` のように型引数を付け、`if` の中で `expect` しない
+- 生成ファイルの `src/shared/types/database.ts` は lint と整形の対象から外している（`check-gen-types` が生成結果との一致を検査するため）。外部のモック `docs/mock/**` も整形しない
+- 全ファイルを整形しただけのコミットは `.git-blame-ignore-revs` に登録する。手元で `git config blame.ignoreRevsFile .git-blame-ignore-revs` を設定すると、`git blame` がそのコミットを飛ばす
 
 ### Supabase
 
@@ -387,7 +402,7 @@ git push origin vX.Y.Z
 
 ```bash
 mise run build      # ビルドエラーがないことを確認
-mise run lint       # Lint 警告・エラーがないことを確認
+mise run lint       # Lint 警告・エラーがなく、整形済みであることを確認
 mise run typecheck  # テストファイルを含めて型エラーがないことを確認
 mise run coverage   # テストが通り、計測対象の lines 100% を満たすことを確認（CI の test ジョブと同じ）
 ```

@@ -40,6 +40,7 @@ export function BowlFormDialog({
     register,
     handleSubmit,
     reset,
+    setFocus,
     formState: { errors },
   } = useForm<BowlFormValues>({
     resolver: zodResolver(bowlFormSchema),
@@ -60,6 +61,11 @@ export function BowlFormDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         showCloseButton={false}
+        onOpenAutoFocus={(event) => {
+          // 開いたときのフォーカスを、先頭の「閉じる」ボタンではなく名前の入力欄に置く
+          event.preventDefault()
+          setFocus('name')
+        }}
         className="max-w-lg gap-4 rounded-t-2xl border-0 bg-white p-4 shadow-[0_16px_36px_-6px_rgba(41,37,36,0.16)] ring-0 sm:rounded-2xl sm:max-w-lg top-auto bottom-0 translate-y-0 sm:top-1/2 sm:bottom-auto sm:-translate-y-1/2 data-open:slide-in-from-bottom-4 sm:data-open:slide-in-from-bottom-0"
       >
         <DialogHeader className="flex-row items-center justify-between gap-2 space-y-0">
@@ -104,7 +110,6 @@ export function BowlFormDialog({
             </Label>
             <Input
               id="bowl-name"
-              autoFocus
               placeholder="例：リビング セラミックボウル"
               className="h-12 rounded-xl border-0 bg-[#F5EFEB] px-4 text-base text-[#292524] placeholder:text-[#A8A29E] focus-visible:bg-white focus-visible:ring-[#0EA5E9]/40"
               aria-invalid={Boolean(errors.name)}

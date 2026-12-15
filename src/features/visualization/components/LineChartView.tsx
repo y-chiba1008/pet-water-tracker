@@ -129,7 +129,6 @@ export function LineChartView({
                   fontSize: 12,
                 }}
                 formatter={(value) => [`${String(value)}ml`, '合計']}
-                labelFormatter={(label) => String(label)}
               />
               <Area
                 type="monotone"

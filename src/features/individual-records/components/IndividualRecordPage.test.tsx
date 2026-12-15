@@ -14,13 +14,13 @@ vi.mock('@/shared/components/AppShell', () => ({
 }))
 
 vi.mock('@/features/login/hooks/useAuth', () => ({
-  useAuth: vi.fn(),
+  useAuth: vi.fn<typeof useAuth>(),
 }))
 
 vi.mock(
   '@/features/individual-records/hooks/useIndividualRecordMutation',
   () => ({
-    useInsertIndividualRecord: vi.fn(),
+    useInsertIndividualRecord: vi.fn<typeof useInsertIndividualRecord>(),
   }),
 )
 
@@ -68,7 +68,7 @@ describe('IndividualRecordPage error UI', () => {
     const user = userEvent.setup()
     mockedUseInsertIndividualRecord.mockReturnValue(
       asHookResult({
-        mutateAsync: vi.fn().mockRejectedValue(new Error('network')),
+        mutateAsync: vi.fn<() => Promise<void>>().mockRejectedValue(new Error('network')),
         isPending: false,
       }),
     )

@@ -18,6 +18,7 @@
 | バックエンド / DB | Supabase (PostgreSQL) |
 | 認証 | Supabase Auth（Google SSO） |
 | Linter | oxlint |
+| フォーマッター | oxfmt |
 | テスト | Vitest |
 | パッケージマネージャ | pnpm |
 | ツールのバージョン管理 | mise |
@@ -96,12 +97,14 @@ GOOGLE_CLIENT_SECRET=your-google-client-secret
 | `pnpm preview` | ビルド結果をプレビュー |
 | `pnpm test` | Vitest をウォッチモードで実行 |
 | `pnpm test:run` | Vitest を1回実行 |
-| `pnpm lint` | oxlint でLintチェック |
+| `pnpm lint` | oxlint でLintチェック（型情報を使うルールを含む） |
+| `pnpm format` | oxfmt で整形 |
+| `pnpm format:check` | oxfmt で整形済みかを確認 |
 | `pnpm typecheck` | tsc で型チェック（テストファイルを含む） |
 | `pnpm seed-users` | 許可ユーザーを Admin API で事前作成 |
 | `pnpm splinter` | [splinter](https://github.com/supabase/splinter) でDBアドバイスを確認 |
 
-mise のタスク（`mise run lint`、`mise run typecheck`、`mise run test`、`mise run coverage`、`mise run build`、`mise run sec:leaks`、`mise run db:check`）からも同じ検査を実行できます。CI も mise のタスクを使います。一覧は `mise tasks` で確認できます。
+mise のタスク（`mise run lint`（lint と整形チェック）、`mise run format`、`mise run typecheck`、`mise run test`、`mise run coverage`、`mise run build`、`mise run sec:leaks`、`mise run db:check`）からも同じ検査を実行できます。CI も mise のタスクを使います。一覧は `mise tasks` で確認できます。
 
 ---
 

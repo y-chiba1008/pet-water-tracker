@@ -47,11 +47,9 @@ describe('createIndividualRecordFormSchema', () => {
       amountMl: 15,
     })
     expect(result.success).toBe(false)
-    if (!result.success) {
-      expect(result.error.issues[0]?.message).toBe(
-        '現在時刻以前の日時を入力してください。',
-      )
-    }
+    expect(result.error?.issues[0]?.message).toBe(
+      '現在時刻以前の日時を入力してください。',
+    )
   })
 
   it('reports future datetime even when amount is not entered yet', () => {
@@ -61,14 +59,12 @@ describe('createIndividualRecordFormSchema', () => {
       amountMl: undefined,
     })
     expect(result.success).toBe(false)
-    if (!result.success) {
-      const recordedAtIssues = result.error.issues.filter(
-        (issue) => issue.path[0] === 'recordedAt',
-      )
-      expect(recordedAtIssues.map((issue) => issue.message)).toEqual([
-        '現在時刻以前の日時を入力してください。',
-      ])
-    }
+    const recordedAtIssues = result.error?.issues.filter(
+      (issue) => issue.path[0] === 'recordedAt',
+    )
+    expect(recordedAtIssues?.map((issue) => issue.message)).toEqual([
+      '現在時刻以前の日時を入力してください。',
+    ])
   })
 
   it('accepts datetime in the same minute as now', () => {
@@ -85,11 +81,9 @@ describe('createIndividualRecordFormSchema', () => {
     const schema = createIndividualRecordFormSchema({ now })
     const result = schema.safeParse({ recordedAt: 'not-a-date', amountMl: 15 })
     expect(result.success).toBe(false)
-    if (!result.success) {
-      expect(result.error.issues.map((issue) => issue.message)).toEqual([
-        '正しい日時を入力してください。',
-      ])
-    }
+    expect(result.error?.issues.map((issue) => issue.message)).toEqual([
+      '正しい日時を入力してください。',
+    ])
   })
 
   it('rejects empty or invalid datetime', () => {

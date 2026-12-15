@@ -21,18 +21,18 @@ vi.mock('@/shared/components/AppShell', () => ({
 }))
 
 vi.mock('@/features/bowls/hooks/useBowls', () => ({
-  useBowls: vi.fn(),
+  useBowls: vi.fn<typeof useBowls>(),
 }))
 
 vi.mock('@/features/bowl-records/hooks/useActiveCycle', () => ({
-  useActiveCycles: vi.fn(),
-  useLatestCompletedCyclesByBowlIds: vi.fn(),
+  useActiveCycles: vi.fn<typeof useActiveCycles>(),
+  useLatestCompletedCyclesByBowlIds: vi.fn<typeof useLatestCompletedCyclesByBowlIds>(),
 }))
 
 vi.mock('@/features/bowls/hooks/useBowlMutations', () => ({
-  useCreateBowl: vi.fn(),
-  useUpdateBowlName: vi.fn(),
-  useDeactivateBowl: vi.fn(),
+  useCreateBowl: vi.fn<typeof useCreateBowl>(),
+  useUpdateBowlName: vi.fn<typeof useUpdateBowlName>(),
+  useDeactivateBowl: vi.fn<typeof useDeactivateBowl>(),
 }))
 
 const mockedUseBowls = vi.mocked(useBowls)
@@ -46,7 +46,7 @@ const mockedUseDeactivateBowl = vi.mocked(useDeactivateBowl)
 
 function idleMutation<T>(): T {
   return asHookResult<T>({
-    mutateAsync: vi.fn(),
+    mutateAsync: vi.fn<() => Promise<void>>(),
     isPending: false,
   })
 }
@@ -61,7 +61,7 @@ describe('BowlListPage error UI', () => {
         data: [],
         isLoading: false,
         isError: false,
-        refetch: vi.fn(),
+        refetch: vi.fn<() => void>(),
         isFetching: false,
       }),
     )
@@ -70,7 +70,7 @@ describe('BowlListPage error UI', () => {
         data: new Map(),
         isLoading: false,
         isError: false,
-        refetch: vi.fn(),
+        refetch: vi.fn<() => void>(),
         isFetching: false,
       }),
     )
@@ -78,9 +78,9 @@ describe('BowlListPage error UI', () => {
 
   it('shows the fetch failure message and reloads on click', async () => {
     const user = userEvent.setup()
-    const refetch = vi.fn()
-    const refetchCycles = vi.fn()
-    const refetchLatest = vi.fn()
+    const refetch = vi.fn<() => void>()
+    const refetchCycles = vi.fn<() => void>()
+    const refetchLatest = vi.fn<() => void>()
 
     mockedUseBowls.mockReturnValue(
       asHookResult({
