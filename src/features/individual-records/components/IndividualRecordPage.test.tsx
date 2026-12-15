@@ -75,4 +75,25 @@ describe("IndividualRecordPage error UI", () => {
       "保存に失敗しました。もう一度お試しください。",
     );
   });
+
+  // 保存に成功するとフォームを作り直すため、押したボタンが DOM から外れてフォーカスが body に落ちる
+  it("moves focus back to the form area after a successful save", async () => {
+    const user = userEvent.setup();
+    mockedUseInsertIndividualRecord.mockReturnValue(
+      asHookResult({
+        mutateAsync: vi.fn<() => Promise<void>>().mockResolvedValue(undefined),
+        isPending: false,
+      }),
+    );
+
+    render(<IndividualRecordPage />);
+
+    await user.click(screen.getByRole("button", { name: "記録を保存する" }));
+
+    expect(await screen.findByRole("status")).toHaveTextContent("飲水量 15ml を記録しました。");
+    expect(document.activeElement).not.toBe(document.body);
+    expect(document.activeElement).toContainElement(
+      screen.getByRole("button", { name: "記録を保存する" }),
+    );
+  });
 });
