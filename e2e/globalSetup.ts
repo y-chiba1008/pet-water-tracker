@@ -114,7 +114,10 @@ export default async function setup(project: TestProject): Promise<() => Promise
     encoding: "utf8",
   });
   if (build.status !== 0) {
-    throw new Error(`画面のビルドに失敗した:\n${build.stdout}\n${build.stderr}`);
+    // vite を起動できなかった場合（ENOENT など）は、原因が build.error に入る
+    throw new Error(`画面のビルドに失敗した:\n${build.stdout}\n${build.stderr}`, {
+      cause: build.error,
+    });
   }
 
   const preview = await startPreview(env);
