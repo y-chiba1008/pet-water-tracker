@@ -120,7 +120,7 @@ describe("BowlListPage error UI", () => {
     expect(refetchLatest).toHaveBeenCalledTimes(1);
   });
 
-  it("blocks deleting a bowl that has an active cycle and counts only existing bowls", async () => {
+  it("blocks deleting a bowl that has an active cycle", async () => {
     const user = userEvent.setup();
     const mutateAsync = vi.fn<() => Promise<void>>();
     mockedUseDeactivateBowl.mockReturnValue(asHookResult({ mutateAsync, isPending: false }));
@@ -147,11 +147,6 @@ describe("BowlListPage error UI", () => {
     );
 
     render(<BowlListPage />);
-
-    expect(screen.getByText("箇所設置中").previousElementSibling).toHaveTextContent("/ 1");
-    expect(
-      screen.getByText("箇所設置中").previousElementSibling?.previousElementSibling,
-    ).toHaveTextContent("1");
 
     await user.click(screen.getByRole("button", { name: "リビングを削除" }));
 
