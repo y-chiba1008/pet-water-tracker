@@ -178,6 +178,7 @@ create or replace function private.is_authorized(uid uuid) returns boolean ...
 - **Google SSO のみ**（他プロバイダ不使用）
 - 利用者は**事前登録した2名のみ**
 - 新規サインアップは無効（`supabase/config.toml` の `enable_signup = false`）
+- Email プロバイダは、ローカルでは E2E のパスワードログインに使うため有効のまま残す（Supabase CLI では `[auth.email] enable_signup` が Email プロバイダの有効/無効に対応するため `true`）。新規登録の禁止はトップレベルの `enable_signup = false` で行う。本番ではダッシュボードで Email プロバイダを無効にする（`docs/deploy-guide.md` の 2.5）
 - Google プロバイダは `[auth.external.google]` で有効化。Client ID / Secret は `.env` の `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` を `env(...)` で参照する
 - 許可ユーザーは `pnpm seed-users` で Admin API 経由で事前作成する（`scripts/seed-users.config.json` のメール一覧）
 
