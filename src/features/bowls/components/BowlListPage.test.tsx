@@ -119,4 +119,39 @@ describe("BowlListPage error UI", () => {
     expect(refetchCycles).toHaveBeenCalledTimes(1);
     expect(refetchLatest).toHaveBeenCalledTimes(1);
   });
+
+  it("blocks deleting a bowl that has an active cycle", async () => {
+    const user = userEvent.setup();
+    const mutateAsync = vi.fn<() => Promise<void>>();
+    mockedUseDeactivateBowl.mockReturnValue(asHookResult({ mutateAsync, isPending: false }));
+    mockedUseBowls.mockReturnValue(
+      asHookResult({
+        data: [{ id: "b1", name: "リビング", created_at: "", is_active: true }],
+        isLoading: false,
+        isError: false,
+        refetch: vi.fn<() => void>(),
+        isFetching: false,
+      }),
+    );
+    mockedUseActiveCycles.mockReturnValue(
+      asHookResult({
+        data: [
+          { id: "r1", bowl_id: "b1", start_time: "2026-12-16T00:00:00Z" },
+          { id: "r2", bowl_id: "deleted", start_time: "2026-12-16T00:00:00Z" },
+        ],
+        isLoading: false,
+        isError: false,
+        refetch: vi.fn<() => void>(),
+        isFetching: false,
+      }),
+    );
+
+    render(<BowlListPage />);
+
+    await user.click(screen.getByRole("button", { name: "リビングを削除" }));
+
+    expect(screen.getByText("設置中の水皿は削除できません")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "削除する" })).toBeNull();
+    expect(mutateAsync).not.toHaveBeenCalled();
+  });
 });

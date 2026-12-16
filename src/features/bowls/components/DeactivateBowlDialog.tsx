@@ -12,6 +12,8 @@ import {
 type DeactivateBowlDialogProps = {
   open: boolean;
   bowlName: string;
+  /** 設置中（進行中サイクルあり）のため削除できない場合 true */
+  blockedByActiveCycle: boolean;
   isSubmitting: boolean;
   errorMessage: string | null;
   onOpenChange: (open: boolean) => void;
@@ -21,6 +23,7 @@ type DeactivateBowlDialogProps = {
 export function DeactivateBowlDialog({
   open,
   bowlName,
+  blockedByActiveCycle,
   isSubmitting,
   errorMessage,
   onOpenChange,
@@ -34,11 +37,13 @@ export function DeactivateBowlDialog({
             <Trash2 className="size-7" />
           </AlertDialogMedia>
           <AlertDialogTitle className="font-heading text-base font-semibold text-[#292524]">
-            水皿を削除しますか？
+            {blockedByActiveCycle ? "設置中の水皿は削除できません" : "水皿を削除しますか？"}
           </AlertDialogTitle>
           <AlertDialogDescription className="text-xs text-[#78716C]">
             「<span className="font-semibold text-[#292524]">{bowlName}</span>
-            」を削除します。過去の飲水量ログは保持されます。
+            {blockedByActiveCycle
+              ? "」は設置中です。先に水皿交換画面で終了を記録してから、削除してください。"
+              : "」を削除します。過去の飲水量ログは保持されます。"}
           </AlertDialogDescription>
         </AlertDialogHeader>
 
@@ -56,16 +61,18 @@ export function DeactivateBowlDialog({
             className="h-12 flex-1 rounded-full bg-[#F5EFEB] text-base font-semibold text-[#78716C] hover:bg-[#eae1da]"
             onClick={() => onOpenChange(false)}
           >
-            キャンセル
+            {blockedByActiveCycle ? "閉じる" : "キャンセル"}
           </Button>
-          <Button
-            type="button"
-            disabled={isSubmitting}
-            className="h-12 flex-1 rounded-full bg-[#ba1a1a] text-base font-semibold text-white hover:bg-[#93000a]"
-            onClick={onConfirm}
-          >
-            {isSubmitting ? "削除中…" : "削除する"}
-          </Button>
+          {blockedByActiveCycle ? null : (
+            <Button
+              type="button"
+              disabled={isSubmitting}
+              className="h-12 flex-1 rounded-full bg-[#ba1a1a] text-base font-semibold text-white hover:bg-[#93000a]"
+              onClick={onConfirm}
+            >
+              {isSubmitting ? "削除中…" : "削除する"}
+            </Button>
+          )}
         </div>
       </AlertDialogContent>
     </AlertDialog>
