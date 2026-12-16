@@ -82,9 +82,14 @@ export function BowlRecordPage() {
 
   const activeCycle = effectiveBowlId ? (activeCyclesByBowlId.get(effectiveBowlId) ?? null) : null;
 
-  const { data: latestCompleted = null } = useLatestCompletedCycle(
-    effectiveBowlId && !activeCycle ? effectiveBowlId : null,
-  );
+  // 前回時刻との前後の検証に使うため、取得中・失敗中はフォームを出さない
+  const {
+    data: latestCompleted = null,
+    isLoading: latestLoading,
+    isError: latestError,
+    refetch: refetchLatest,
+    isFetching: latestFetching,
+  } = useLatestCompletedCycle(effectiveBowlId && !activeCycle ? effectiveBowlId : null);
 
   const previousRecordedAt = activeCycle
     ? activeCycle.start_time
@@ -98,8 +103,8 @@ export function BowlRecordPage() {
 
   const isSubmitting = insertStart.isPending || updateEnd.isPending || completeAndStart.isPending;
 
-  const isLoading = bowlsLoading || cyclesLoading;
-  const isError = bowlsError || cyclesError;
+  const isLoading = bowlsLoading || cyclesLoading || latestLoading;
+  const isError = bowlsError || cyclesError || latestError;
 
   function handleSaveError(error: unknown) {
     // 競合のときは最新の状態を読み直してフォームが作り直されるため、フォーカスをフォームの領域へ戻す
@@ -177,10 +182,13 @@ export function BowlRecordPage() {
         {isError ? (
           <FetchErrorMessage
             message="水皿記録データの取得に失敗しました。もう一度お試しください。"
-            isRetrying={bowlsFetching || cyclesFetching}
+            isRetrying={bowlsFetching || cyclesFetching || latestFetching}
             onRetry={() => {
               void refetchBowls();
               void refetchCycles();
+              if (latestError) {
+                void refetchLatest();
+              }
             }}
           />
         ) : null}

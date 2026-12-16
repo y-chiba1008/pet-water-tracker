@@ -107,6 +107,62 @@ describe("BowlRecordPage error UI", () => {
     expect(refetchBowls).toHaveBeenCalledTimes(1);
     expect(refetchCycles).toHaveBeenCalledTimes(1);
   });
+
+  describe("latest completed cycle", () => {
+    beforeEach(() => {
+      mockedUseBowls.mockReturnValue(
+        asHookResult({
+          data: [{ id: "bowl-1", name: "リビング", is_active: true }],
+          isLoading: false,
+          isError: false,
+          refetch: vi.fn<() => void>(),
+          isFetching: false,
+        }),
+      );
+      mockedUseActiveCycles.mockReturnValue(
+        asHookResult({
+          data: [],
+          isLoading: false,
+          isError: false,
+          refetch: vi.fn<() => void>(),
+          isFetching: false,
+        }),
+      );
+    });
+
+    it("hides the form while loading", () => {
+      mockedUseLatestCompletedCycle.mockReturnValue(
+        asHookResult({ data: undefined, isLoading: true, isError: false }),
+      );
+
+      render(<BowlRecordPage />);
+
+      expect(screen.queryByRole("button", { name: "記録を保存する" })).toBeNull();
+    });
+
+    it("hides the form on failure and reloads on click", async () => {
+      const user = userEvent.setup();
+      const refetchLatest = vi.fn<() => void>();
+      mockedUseLatestCompletedCycle.mockReturnValue(
+        asHookResult({
+          data: undefined,
+          isLoading: false,
+          isError: true,
+          refetch: refetchLatest,
+          isFetching: false,
+        }),
+      );
+
+      render(<BowlRecordPage />);
+
+      expect(screen.getByRole("alert")).toHaveTextContent("水皿記録データの取得に失敗しました。");
+      expect(screen.queryByRole("button", { name: "記録を保存する" })).toBeNull();
+
+      await user.click(screen.getByRole("button", { name: "再読み込み" }));
+      expect(refetchLatest).toHaveBeenCalledTimes(1);
+    });
+  });
+
   describe("save failure", () => {
     beforeEach(() => {
       mockedUseBowls.mockReturnValue(
