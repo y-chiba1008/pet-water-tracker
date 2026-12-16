@@ -90,6 +90,45 @@ test("bowl exchange is saved, and a stale screen shows the conflict message", as
   ]);
 });
 
+test("DB rejects a cycle that starts before the previous end, but allows the same time", async () => {
+  const { page, baseUrl, admin } = context;
+  await addBowl(page, baseUrl, "リビング");
+
+  const { data: bowl, error: bowlError } = await admin.from("bowls").select("id").single();
+  expect(bowlError).toBeNull();
+  const { data: users, error: usersError } = await admin.auth.admin.listUsers();
+  expect(usersError).toBeNull();
+  const userId = users?.users[0]?.id ?? "";
+
+  const bowlId = bowl?.id ?? "";
+  const start = (startTime: string) =>
+    admin.from("bowl_records").insert({
+      bowl_id: bowlId,
+      start_time: startTime,
+      start_amount_ml: 100,
+      start_recorded_by: userId,
+    });
+
+  const { error: completedError } = await admin.from("bowl_records").insert({
+    bowl_id: bowlId,
+    start_time: "2026-01-01T08:00:00Z",
+    start_amount_ml: 100,
+    start_recorded_by: userId,
+    end_time: "2026-01-01T10:00:00Z",
+    end_amount_ml: 50,
+    end_recorded_by: userId,
+  });
+  expect(completedError).toBeNull();
+
+  // 前回の終了より前の開始は、画面の状態にかかわらず DB が競合として拒否する
+  const { error: earlierError } = await start("2026-01-01T09:00:00Z");
+  expect(earlierError?.code).toBe("PT409");
+
+  // 水皿の交換は終了と開始に同じ時刻を使うため、等しい時刻は許可する
+  const { error: sameTimeError } = await start("2026-01-01T10:00:00Z");
+  expect(sameTimeError).toBeNull();
+});
+
 test("individual record is added to today's total", async () => {
   const { page, baseUrl } = context;
   await openPage(page, `${baseUrl}/individual-records`, "個別給水");
