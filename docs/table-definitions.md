@@ -85,7 +85,7 @@ CREATE UNIQUE INDEX bowl_records_active_cycle_idx
 
 - 終了記録の追記（片付け）は、`end_time IS NULL` を条件にした UPDATE で行う。0件なら、他の人が先に終了した競合として扱う
 - 交換（終了＋次の開始）は、DB 関数 `public.complete_cycle_and_start_next` で1つのトランザクションにまとめる。開始に失敗したときに終了だけが保存されないようにするため
-  - 引数: `p_active_record_id` / `p_end_time` / `p_end_amount_ml` / `p_start_time` / `p_start_amount_ml` / `p_recorded_by`（古いフロントエンドとの互換のために残している。値は無視され、トリガーが `auth.uid()` を設定する）。戻り値は開始した記録
+  - 引数: `p_active_record_id` / `p_end_time` / `p_end_amount_ml` / `p_start_time` / `p_start_amount_ml`（記録者の引数は持たず、トリガーが `auth.uid()` を設定する）。戻り値は開始した記録
   - `SECURITY INVOKER` のため、呼び出したユーザーの権限と RLS が適用される。書き込むのは `end_*` 列の UPDATE と新しい記録の INSERT だけ
   - 終了しようとした記録がすでに終了済みなら、SQLSTATE `PT409`（HTTP 409）で失敗する
   - 実行権限は `authenticated` のみ

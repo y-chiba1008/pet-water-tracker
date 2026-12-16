@@ -22,14 +22,12 @@ import type {
 } from "@/features/bowl-records/lib/bowlRecordFormSchema";
 import type { BowlFormState } from "@/features/bowl-records/types";
 import { useBowls } from "@/features/bowls/hooks/useBowls";
-import { useAuth } from "@/features/login/hooks/useAuth";
 import { AppShell } from "@/shared/components/AppShell";
 import { useRestoreFocus } from "@/shared/hooks/useRestoreFocus";
 import { FetchErrorMessage, LoadingMessage } from "@/shared/components/QueryStatusMessage";
 import { Button } from "@/components/ui/button";
 
 export function BowlRecordPage() {
-  const { user } = useAuth();
   const {
     data: bowls = [],
     isLoading: bowlsLoading,
@@ -115,7 +113,7 @@ export function BowlRecordPage() {
   }
 
   async function handleNoActiveCycleSubmit(values: NoActiveCycleFormValues) {
-    if (!user || !effectiveBowlId) {
+    if (!effectiveBowlId) {
       return;
     }
 
@@ -127,7 +125,6 @@ export function BowlRecordPage() {
         bowlId: effectiveBowlId,
         startTime: dateTimeLocalToIso(values.recordedAt),
         startAmountMl: values.startAmountMl,
-        recordedBy: user.id,
       });
       restoreFocusToFormArea();
       setSuccessMessage("給水を開始しました。");
@@ -137,7 +134,7 @@ export function BowlRecordPage() {
   }
 
   async function handleActiveCycleSubmit(values: ActiveCycleFormValues) {
-    if (!user || !effectiveBowlId || !activeCycle) {
+    if (!effectiveBowlId || !activeCycle) {
       return;
     }
 
@@ -152,7 +149,6 @@ export function BowlRecordPage() {
           id: activeCycle.id,
           endTime: recordedAtIso,
           endAmountMl: values.endAmountMl,
-          recordedBy: user.id,
         });
         restoreFocusToFormArea();
         setSuccessMessage("給水を終了しました。");
@@ -165,7 +161,6 @@ export function BowlRecordPage() {
         endAmountMl: values.endAmountMl,
         startTime: recordedAtIso,
         startAmountMl: values.startAmountMl,
-        recordedBy: user.id,
       });
       restoreFocusToFormArea();
       setSuccessMessage("水皿の交換を記録しました。");

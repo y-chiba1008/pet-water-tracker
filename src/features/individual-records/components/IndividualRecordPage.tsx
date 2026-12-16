@@ -2,13 +2,11 @@ import { useEffect, useState } from "react";
 import { IndividualRecordForm } from "@/features/individual-records/components/IndividualRecordForm";
 import { useInsertIndividualRecord } from "@/features/individual-records/hooks/useIndividualRecordMutation";
 import type { IndividualRecordFormValues } from "@/features/individual-records/lib/individualRecordFormSchema";
-import { useAuth } from "@/features/login/hooks/useAuth";
 import { AppShell } from "@/shared/components/AppShell";
 import { useRestoreFocus } from "@/shared/hooks/useRestoreFocus";
 import { dateTimeLocalToIso } from "@/shared/lib/dateTime";
 
 export function IndividualRecordPage() {
-  const { user } = useAuth();
   const insertRecord = useInsertIndividualRecord();
   const { ref: formAreaRef, requestRestore: restoreFocusToFormArea } =
     useRestoreFocus<HTMLDivElement>();
@@ -32,10 +30,6 @@ export function IndividualRecordPage() {
   }, [successMessage]);
 
   async function handleSubmit(values: IndividualRecordFormValues) {
-    if (!user) {
-      return;
-    }
-
     setFormError(null);
     setSuccessMessage(null);
 
@@ -43,7 +37,6 @@ export function IndividualRecordPage() {
       await insertRecord.mutateAsync({
         recordedAt: dateTimeLocalToIso(values.recordedAt),
         amountMl: values.amountMl,
-        recordedBy: user.id,
       });
       // フォームを作り直すとフォーカスが失われるため、フォームの領域へ戻す
       restoreFocusToFormArea();
