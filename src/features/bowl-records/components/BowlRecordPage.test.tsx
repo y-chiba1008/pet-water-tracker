@@ -15,7 +15,6 @@ import {
 } from "@/features/bowl-records/hooks/useBowlRecordMutations";
 import { BowlRecordConflictError } from "@/features/bowl-records/lib/bowlRecordErrors";
 import { useBowls } from "@/features/bowls/hooks/useBowls";
-import { useAuth } from "@/features/login/hooks/useAuth";
 import { asHookResult } from "@/test/asHookResult";
 
 vi.mock("@/shared/components/AppShell", () => ({
@@ -37,17 +36,12 @@ vi.mock("@/features/bowl-records/hooks/useBowlRecordMutations", () => ({
   useCompleteCycleAndStartNext: vi.fn<typeof useCompleteCycleAndStartNext>(),
 }));
 
-vi.mock("@/features/login/hooks/useAuth", () => ({
-  useAuth: vi.fn<typeof useAuth>(),
-}));
-
 const mockedUseBowls = vi.mocked(useBowls);
 const mockedUseActiveCycles = vi.mocked(useActiveCycles);
 const mockedUseLatestCompletedCycle = vi.mocked(useLatestCompletedCycle);
 const mockedUseInsertStartRecord = vi.mocked(useInsertStartRecord);
 const mockedUseUpdateEndRecord = vi.mocked(useUpdateEndRecord);
 const mockedUseCompleteCycleAndStartNext = vi.mocked(useCompleteCycleAndStartNext);
-const mockedUseAuth = vi.mocked(useAuth);
 
 function idleMutation<T>(): T {
   return asHookResult<T>({
@@ -58,11 +52,6 @@ function idleMutation<T>(): T {
 
 describe("BowlRecordPage error UI", () => {
   beforeEach(() => {
-    mockedUseAuth.mockReturnValue(
-      asHookResult({
-        user: { id: "user-1" },
-      }),
-    );
     mockedUseInsertStartRecord.mockReturnValue(idleMutation());
     mockedUseUpdateEndRecord.mockReturnValue(idleMutation());
     mockedUseCompleteCycleAndStartNext.mockReturnValue(idleMutation());
