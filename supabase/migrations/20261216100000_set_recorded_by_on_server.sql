@@ -20,9 +20,16 @@ as $$
 begin
   if tg_op = 'INSERT' then
     new.start_recorded_by := coalesce((select auth.uid()), new.start_recorded_by);
-  elsif new.end_time is not null then
-    -- 終了記録の列は3つそろって設定される（CHECK 制約 bowl_records_end_columns_consistent）
+    -- 完了済みの記録を直接 INSERT する場合も、終了記録者を上書きする
+    if new.end_time is not null then
+      new.end_recorded_by := coalesce((select auth.uid()), new.end_recorded_by);
+    end if;
+  elsif old.end_time is null and new.end_time is not null then
+    -- 終了を追記したときだけ、終了記録者を設定する（end_* は3つそろって設定される）
     new.end_recorded_by := coalesce((select auth.uid()), new.end_recorded_by);
+  else
+    -- それ以外の更新（完了済みの記録の更新など）では、終了記録者を変えさせない
+    new.end_recorded_by := old.end_recorded_by;
   end if;
   return new;
 end;
@@ -35,7 +42,12 @@ security invoker
 set search_path = ''
 as $$
 begin
-  new.recorded_by := coalesce((select auth.uid()), new.recorded_by);
+  if tg_op = 'INSERT' then
+    new.recorded_by := coalesce((select auth.uid()), new.recorded_by);
+  else
+    -- 既存の記録を別のユーザーの名前に書き換えさせない
+    new.recorded_by := old.recorded_by;
+  end if;
   return new;
 end;
 $$;
@@ -48,7 +60,7 @@ create trigger bowl_records_set_recorded_by
   for each row execute function public.set_bowl_records_recorded_by();
 
 create trigger individual_records_set_recorded_by
-  before insert on public.individual_records
+  before insert or update on public.individual_records
   for each row execute function public.set_individual_records_recorded_by();
 
 -- RPC から p_recorded_by を除く。引数が変わるため、旧関数を削除して作り直す。

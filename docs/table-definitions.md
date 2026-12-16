@@ -81,7 +81,7 @@ CREATE UNIQUE INDEX bowl_records_active_cycle_idx
   - `SECURITY INVOKER` のため、呼び出したユーザーの権限と RLS が適用される。書き込むのは `end_*` 列の UPDATE と新しい記録の INSERT だけ
   - 終了しようとした記録がすでに終了済みなら、SQLSTATE `PT409`（HTTP 409）で失敗する
   - 実行権限は `authenticated` のみ
-- **記録者はサーバー側で設定する**: `start_recorded_by` / `end_recorded_by` はトリガー `bowl_records_set_recorded_by` が `auth.uid()` で設定する。クライアントが値を渡しても上書きされるため、別のユーザーの名前では記録できない（`auth.uid()` が NULL の service role などでは、渡された値を使う）。`start_recorded_by` の既定値も `auth.uid()`
+- **記録者はサーバー側で設定する**: `start_recorded_by` / `end_recorded_by` はトリガー `bowl_records_set_recorded_by` が `auth.uid()` で設定する。クライアントが値を渡しても上書きされる。`end_recorded_by` は終了を追記したとき（`end_time` が NULL から値になるとき）だけ設定し、それ以外の UPDATE では変えさせない。別のユーザーの名前では記録できない（`auth.uid()` が NULL の service role などでは、渡された値を使う）。`start_recorded_by` の既定値も `auth.uid()`
 - 開始時に、同じ水皿に進行中の記録がすでにある場合は、部分ユニークインデックス違反（`23505`）になる。これも競合として扱う
 
 ---
@@ -98,7 +98,7 @@ CREATE UNIQUE INDEX bowl_records_active_cycle_idx
 
 - 主キー: `id`
 - 外部キー: `recorded_by` → `users.id`
-- `recorded_by` はトリガー `individual_records_set_recorded_by` が `auth.uid()` で設定する（既定値も `auth.uid()`。クライアントが渡した値は上書きされる）
+- `recorded_by` はトリガー `individual_records_set_recorded_by` が `auth.uid()` で設定する（既定値も `auth.uid()`。INSERT で渡した値は上書きされ、UPDATE では `recorded_by` を変えさせない）
 - CHECK 制約 `individual_records_amount_ml_range`: `amount_ml` は 1〜500
 
 ---
