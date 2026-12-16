@@ -14,10 +14,11 @@ import { afterAll, afterEach, beforeAll, beforeEach, expect, inject } from "vite
 
 const RESULTS_DIR = fileURLToPath(new URL("./results", import.meta.url));
 
-export const TEST_USER = {
+export const TEST_USER: TestUser = {
   email: "e2e@example.com",
   // ローカルの Supabase にだけ作る、E2E テスト専用のユーザー
   password: "e2e-password-local-only",
+  displayName: "E2E ユーザー",
 };
 
 /** 子のテーブルから順に消す。外部キーがあるため、bowls は最後にする。 */
@@ -30,27 +31,34 @@ async function deleteAllRecords(admin: SupabaseClient): Promise<void> {
   }
 }
 
+type TestUser = { email: string; password: string; displayName: string };
+
 /** 2人目のテスト用ユーザー。記録者がログイン中のユーザーになることの確認に使う。 */
-export const OTHER_USER = {
+export const OTHER_USER: TestUser = {
   email: "e2e-other@example.com",
   password: "e2e-other-password-local-only",
+  displayName: "E2E 別ユーザー",
 };
 
 /** ユーザーを作り、パスワードでログインしたセッションを返す。すでにあれば作らない。 */
 async function signInUser(
   admin: SupabaseClient,
   publishable: SupabaseClient,
-  user: { email: string; password: string },
+  user: TestUser,
 ): Promise<Session> {
   const { error: createError } = await admin.auth.admin.createUser({
-    ...user,
+    email: user.email,
+    password: user.password,
     email_confirm: true,
-    user_metadata: { full_name: "E2E ユーザー" },
+    user_metadata: { full_name: user.displayName },
   });
   if (createError && createError.code !== "email_exists") {
     throw new Error(`テスト用ユーザーの作成に失敗した: ${createError.message}`);
   }
-  const { data, error } = await publishable.auth.signInWithPassword(user);
+  const { data, error } = await publishable.auth.signInWithPassword({
+    email: user.email,
+    password: user.password,
+  });
   if (error || !data.session) {
     throw new Error(
       `テスト用ユーザーのログインに失敗した: ${error?.message ?? "セッションがない"}`,
@@ -63,16 +71,32 @@ async function signInUser(
  * ユーザーとしてログイン済みの Supabase クライアントとユーザー id を返す。
  * 画面を通さず、そのユーザーの権限（RLS・トリガーの auth.uid()）で PostgREST を直接呼ぶときに使う。
  */
-export async function createUserClient(user: {
-  email: string;
-  password: string;
-}): Promise<{ client: SupabaseClient; userId: string }> {
+export async function createUserClient(
+  user: TestUser,
+): Promise<{ client: SupabaseClient; userId: string }> {
   const supabase = inject("supabase");
   const options = { auth: { persistSession: false, autoRefreshToken: false } };
   const admin = createClient(supabase.url, supabase.secretKey, options);
   const client = createClient(supabase.url, supabase.publishableKey, options);
   const session = await signInUser(admin, client, user);
   return { client, userId: session.user.id };
+}
+
+/**
+ * ブラウザを使わないテスト用に、テストごとに記録を全件削除し、Admin クライアントを返す。
+ * 返す値はテストの中で読む。
+ */
+export function setupDatabase(): { admin: SupabaseClient } {
+  const context = {} as { admin: SupabaseClient };
+  const supabase = inject("supabase");
+  const admin = createClient(supabase.url, supabase.secretKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  beforeEach(async () => {
+    await deleteAllRecords(admin);
+    context.admin = admin;
+  });
+  return context;
 }
 
 /** supabase-js がセッションを保存する localStorage のキー。 */
