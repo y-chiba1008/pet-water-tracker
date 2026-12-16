@@ -141,6 +141,6 @@ describe("recordedAtIssueMessage", () => {
       "前回の記録時刻以降の日時を入力してください。",
     );
     expect(recordedAtIssueMessage("future")).toBe("現在時刻以前の日時を入力してください。");
-    expect(recordedAtIssueMessage("invalid")).toBe("日時を正しく入力してください。");
+    expect(recordedAtIssueMessage("invalid")).toBe("正しい日時を入力してください。");
   });
 });

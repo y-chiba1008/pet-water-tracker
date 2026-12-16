@@ -28,7 +28,10 @@ import { FetchErrorMessage, LoadingMessage } from "@/shared/components/QueryStat
 import { Button } from "@/components/ui/button";
 
 // 閉じるアニメーション中も内容を保つため、モードと対象の水皿は open と別に保持する
-type FormDialogState = { open: boolean; mode: "create" | "edit"; bowl: Bowl | null };
+type FormDialogState = { open: boolean } & (
+  | { mode: "create"; bowl: null }
+  | { mode: "edit"; bowl: Bowl }
+);
 
 type DeactivateDialogState = { open: boolean; bowl: Bowl | null };
 
@@ -118,7 +121,7 @@ export function BowlListPage() {
     setFormError(null);
 
     try {
-      if (formDialog.mode === "create" || formDialog.bowl === null) {
+      if (formDialog.mode === "create") {
         await createBowl.mutateAsync(values.name);
       } else {
         await updateBowlName.mutateAsync({
@@ -235,7 +238,7 @@ export function BowlListPage() {
       <BowlFormDialog
         open={formDialog.open}
         mode={formDialog.mode}
-        initialName={formDialog.mode === "edit" ? (formDialog.bowl?.name ?? "") : ""}
+        initialName={formDialog.mode === "edit" ? formDialog.bowl.name : ""}
         isSubmitting={isFormSubmitting}
         errorMessage={formError}
         onOpenChange={(open) => {

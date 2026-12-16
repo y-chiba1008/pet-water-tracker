@@ -312,8 +312,6 @@ type StatusBannerProps =
   | { mode: "active"; startTime: string; startAmountMl: number };
 
 function StatusBanner(props: StatusBannerProps) {
-  const now = useNow();
-
   if (props.mode === "waiting") {
     return (
       <div className="flex items-center justify-between rounded-xl bg-[#F5EFEB] p-4">
@@ -361,10 +359,17 @@ function StatusBanner(props: StatusBannerProps) {
       </div>
       <div className="shrink-0 border-l border-[#E7DFD8] pl-3 text-right">
         <span className="block text-xs text-[#78716C]">経過</span>
-        <p className="text-xs font-semibold text-[#292524]">
-          {formatElapsedLabel(props.startTime, now)}
-        </p>
+        <ElapsedLabel startTime={props.startTime} />
       </div>
     </div>
+  );
+}
+
+/** 経過時間の表示。1分ごとの更新は、経過を出すこのコンポーネントだけで行う */
+function ElapsedLabel({ startTime }: { startTime: string }) {
+  const now = useNow();
+
+  return (
+    <p className="text-xs font-semibold text-[#292524]">{formatElapsedLabel(startTime, now)}</p>
   );
 }

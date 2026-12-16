@@ -9,11 +9,20 @@ export function useNow(intervalMs: number = 60_000): Date {
   const [now, setNow] = useState(() => new Date());
 
   useEffect(() => {
-    const timer = setInterval(() => {
+    const update = () => {
       setNow(new Date());
-    }, intervalMs);
+    };
+    // バックグラウンドや一時停止から戻った直後に、古い表示を残さない
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        update();
+      }
+    };
+    const timer = setInterval(update, intervalMs);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
     return () => {
       clearInterval(timer);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
   }, [intervalMs]);
 

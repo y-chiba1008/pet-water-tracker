@@ -58,6 +58,6 @@ export function recordedAtIssueMessage(reason: RecordedAtIssue): string {
     case "future":
       return "現在時刻以前の日時を入力してください。";
     case "invalid":
-      return "日時を正しく入力してください。";
+      return "正しい日時を入力してください。";
   }
 }

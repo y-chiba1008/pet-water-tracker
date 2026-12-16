@@ -12,6 +12,8 @@ const RESTORE_WINDOW_MS = 3000;
  *
  * 予約は RESTORE_WINDOW_MS だけ有効とし、過ぎたら解除する。解除しないと、
  * 後でフォーカスが外れたときに、予約が残っていて急にフォーカスとスクロールが動く。
+ * そのため、保存後の再取得がこの時間を超える遅い回線では、フォーカスは復元されない
+ * （急な移動を避けることを優先した割り切り）。
  */
 
 export function useRestoreFocus<T extends HTMLElement>() {
