@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { formatClockTime } from "@/shared/lib/dateTime";
+import { formatRecordedAtLabel } from "@/shared/lib/dateTime";
 import { AppShell } from "@/shared/components/AppShell";
 import { CalendarView } from "@/features/visualization/components/CalendarView";
 import { LineChartView } from "@/features/visualization/components/LineChartView";
@@ -20,13 +20,14 @@ function initialYearMonth(now = new Date()) {
 export function HomePage() {
   const [mode, setMode] = useState<HomeViewMode>("calendar");
   const [calendarMonth, setCalendarMonth] = useState(initialYearMonth);
-  const { data, isLoading, isError, refetch, isFetching } = useDailySummary(
+  const { data, isLoading, isError, refetch, isFetching, isPlaceholderData } = useDailySummary(
     calendarMonth.year,
     calendarMonth.month,
   );
 
+  // 「今日」は集計時点の data.today に統一する（描画時の new Date() とは混ぜない）
   const nextMonth = shiftYearMonth(calendarMonth.year, calendarMonth.month, 1);
-  const canGoNext = !isFutureYearMonth(nextMonth.year, nextMonth.month);
+  const canGoNext = data ? !isFutureYearMonth(nextMonth.year, nextMonth.month, data.today) : false;
 
   return (
     <AppShell title="ホーム">
@@ -47,7 +48,9 @@ export function HomePage() {
             <SummaryCards
               todayAmountMl={data.todayAmountMl}
               latestRecordedAtLabel={
-                data.latestRecordedAt ? formatClockTime(data.latestRecordedAt) : null
+                data.latestRecordedAt
+                  ? formatRecordedAtLabel(data.latestRecordedAt, data.today)
+                  : null
               }
               monthAverageMl={data.monthAverageMl}
               monthRecordedDays={data.monthRecordedDays}
@@ -55,7 +58,9 @@ export function HomePage() {
 
             <ViewSwitcher mode={mode} onChange={setMode} />
 
-            {mode === "calendar" ? (
+            {mode === "calendar" && isPlaceholderData ? (
+              <LoadingMessage />
+            ) : mode === "calendar" ? (
               <CalendarView
                 year={calendarMonth.year}
                 month={calendarMonth.month}
@@ -68,7 +73,7 @@ export function HomePage() {
                   if (!canGoNext) return;
                   setCalendarMonth((current) => shiftYearMonth(current.year, current.month, 1));
                 }}
-                onGoToCurrentMonth={() => setCalendarMonth(initialYearMonth())}
+                onGoToCurrentMonth={() => setCalendarMonth(initialYearMonth(data.today))}
                 today={data.today}
               />
             ) : (

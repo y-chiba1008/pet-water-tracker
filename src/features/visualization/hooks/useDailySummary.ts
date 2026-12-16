@@ -1,11 +1,13 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { fetchSummaryRecords } from "@/features/visualization/api/summaryRepository";
+import {
+  fetchLatestRecordedAt,
+  fetchSummaryRecords,
+} from "@/features/visualization/api/summaryRepository";
 import {
   aggregateDailyAmounts,
   buildDailySeries,
   calcMonthStats,
   calcSeriesExtremes,
-  findLatestRecordedAt,
   getChartRange,
   getSummaryFetchRange,
   toLocalDateKey,
@@ -28,6 +30,7 @@ export type DailySummaryViewModel = {
 function buildViewModel(
   records: Awaited<ReturnType<typeof fetchSummaryRecords>>,
   now: Date,
+  latestRecordedAt: string | null,
 ): DailySummaryViewModel {
   const completedBowls = records.bowlRecords.flatMap((record) => {
     if (record.end_time == null || record.end_amount_ml == null) {
@@ -55,13 +58,6 @@ function buildViewModel(
   const monthStats = calcMonthStats(dailyAmounts, year, month, now);
   const chartSeries = buildDailySeries(dailyAmounts, getChartRange(now));
 
-  const latestRecordedAt = findLatestRecordedAt([
-    ...completedBowls.map((record) => ({ at: record.end_time })),
-    ...records.individualRecords.map((record) => ({
-      at: record.recorded_at,
-    })),
-  ]);
-
   return {
     today: now,
     dailyAmounts,
@@ -82,11 +78,15 @@ export function useDailySummary(calendarYear: number, calendarMonth: number) {
     queryFn: async () => {
       const now = new Date();
       const fetchRange = getSummaryFetchRange(now, calendarYear, calendarMonth);
-      const records = await fetchSummaryRecords({
-        fromIso: fetchRange.start.toISOString(),
-        toIso: fetchRange.end.toISOString(),
-      });
-      return buildViewModel(records, now);
+      // 「前回の記録」は取得範囲の外にある記録も対象にするため、最新の記録日時は別に取得する
+      const [records, latestRecordedAt] = await Promise.all([
+        fetchSummaryRecords({
+          fromIso: fetchRange.start.toISOString(),
+          toIso: fetchRange.end.toISOString(),
+        }),
+        fetchLatestRecordedAt(),
+      ]);
+      return buildViewModel(records, now, latestRecordedAt);
     },
     placeholderData: keepPreviousData,
   });

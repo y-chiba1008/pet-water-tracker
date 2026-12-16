@@ -1,4 +1,5 @@
 import { supabase } from "@/shared/lib/supabaseClient";
+import { findLatestRecordedAt } from "@/features/visualization/domain/dailySummary";
 import type { BowlRecordRow, IndividualRecordRow } from "@/features/visualization/types";
 
 export type SummaryRecords = {
@@ -39,4 +40,36 @@ export async function fetchSummaryRecords(range: {
     bowlRecords: bowlResult.data,
     individualRecords: individualResult.data,
   };
+}
+
+/**
+ * 期間に関係なく、最新の記録日時（完了済み水皿記録の end_time と個別記録の recorded_at の新しい方）を取得する。
+ * 記録が1件も無いときは null。
+ */
+export async function fetchLatestRecordedAt(): Promise<string | null> {
+  const [bowlResult, individualResult] = await Promise.all([
+    supabase
+      .from("bowl_records")
+      .select("end_time")
+      .not("end_time", "is", null)
+      .order("end_time", { ascending: false })
+      .limit(1),
+    supabase
+      .from("individual_records")
+      .select("recorded_at")
+      .order("recorded_at", { ascending: false })
+      .limit(1),
+  ]);
+
+  if (bowlResult.error) {
+    throw bowlResult.error;
+  }
+  if (individualResult.error) {
+    throw individualResult.error;
+  }
+
+  const candidates = [bowlResult.data[0]?.end_time, individualResult.data[0]?.recorded_at].flatMap(
+    (value) => (value ? [value] : []),
+  );
+  return findLatestRecordedAt(candidates.map((at) => ({ at })));
 }

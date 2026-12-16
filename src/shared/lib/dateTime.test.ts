@@ -5,6 +5,7 @@ import {
   formatElapsedLabel,
   formatExchangeElapsedLabel,
   formatLatestCompletedAtLabel,
+  formatRecordedAtLabel,
   toDateTimeLocalValue,
   truncateToMinute,
 } from "@/shared/lib/dateTime";
@@ -95,6 +96,22 @@ describe("formatLatestCompletedAtLabel", () => {
 
     expect(formatLatestCompletedAtLabel(new Date("2026-09-18T11:30:00").toISOString(), now)).toBe(
       "前回の記録: 9/18 11:30",
+    );
+  });
+});
+
+describe("formatRecordedAtLabel", () => {
+  const now = new Date("2026-09-21T18:00:00");
+
+  it("uses 今日 when the time is today", () => {
+    expect(formatRecordedAtLabel(new Date("2026-09-21T11:30:00").toISOString(), now)).toBe(
+      "今日 11:30",
+    );
+  });
+
+  it("uses month/day for yesterday so it is not mistaken for today", () => {
+    expect(formatRecordedAtLabel(new Date("2026-09-20T23:50:00").toISOString(), now)).toBe(
+      "9/20 23:50",
     );
   });
 });
