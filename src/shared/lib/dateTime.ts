@@ -36,16 +36,21 @@ export function formatExchangeElapsedLabel(fromIso: string, to: Date = new Date(
   return `交換から${formatElapsedDuration(fromIso, to)}経過`;
 }
 
-/** 水皿一覧向け: 「前回の記録: 今日 11:30」 */
-export function formatLatestCompletedAtLabel(endTimeIso: string, now: Date = new Date()): string {
-  const end = new Date(endTimeIso);
-  const time = format(end, "HH:mm");
+/** 記録日時の表示用ラベル: 「今日 11:30」「9/18 11:30」 */
+export function formatRecordedAtLabel(iso: string, now: Date = new Date()): string {
+  const at = new Date(iso);
+  const time = format(at, "HH:mm");
 
-  if (isSameDay(end, now)) {
-    return `前回の記録: 今日 ${time}`;
+  if (isSameDay(at, now)) {
+    return `今日 ${time}`;
   }
 
-  return `前回の記録: ${format(end, "M/d")} ${time}`;
+  return `${format(at, "M/d")} ${time}`;
+}
+
+/** 水皿一覧向け: 「前回の記録: 今日 11:30」 */
+export function formatLatestCompletedAtLabel(endTimeIso: string, now: Date = new Date()): string {
+  return `前回の記録: ${formatRecordedAtLabel(endTimeIso, now)}`;
 }
 
 function formatElapsedDuration(fromIso: string, to: Date): string {

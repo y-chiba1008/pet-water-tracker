@@ -1,11 +1,13 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { fetchSummaryRecords } from "@/features/visualization/api/summaryRepository";
+import {
+  fetchLatestRecordedAt,
+  fetchSummaryRecords,
+} from "@/features/visualization/api/summaryRepository";
 import {
   aggregateDailyAmounts,
   buildDailySeries,
   calcMonthStats,
   calcSeriesExtremes,
-  findLatestRecordedAt,
   getChartRange,
   getSummaryFetchRange,
   toLocalDateKey,
@@ -18,7 +20,6 @@ export type DailySummaryViewModel = {
   today: Date;
   dailyAmounts: Map<string, number>;
   todayAmountMl: number;
-  latestRecordedAt: string | null;
   monthAverageMl: number | null;
   monthRecordedDays: number;
   chartSeries: { date: string; amountMl: number }[];
@@ -55,18 +56,10 @@ function buildViewModel(
   const monthStats = calcMonthStats(dailyAmounts, year, month, now);
   const chartSeries = buildDailySeries(dailyAmounts, getChartRange(now));
 
-  const latestRecordedAt = findLatestRecordedAt([
-    ...completedBowls.map((record) => ({ at: record.end_time })),
-    ...records.individualRecords.map((record) => ({
-      at: record.recorded_at,
-    })),
-  ]);
-
   return {
     today: now,
     dailyAmounts,
     todayAmountMl: dailyAmounts.get(toLocalDateKey(now)) ?? 0,
-    latestRecordedAt,
     monthAverageMl: monthStats.averageMl,
     monthRecordedDays: monthStats.recordedDays,
     chartSeries,
@@ -89,5 +82,16 @@ export function useDailySummary(calendarYear: number, calendarMonth: number) {
       return buildViewModel(records, now);
     },
     placeholderData: keepPreviousData,
+  });
+}
+
+/**
+ * 「前回の記録」用の最新の記録日時。表示月に依存しないので、月ごとの集計とは別のクエリにする。
+ * dailySummaryQueryKey の配下に置くため、記録の変更時に集計と一緒に無効化される
+ */
+export function useLatestRecordedAt() {
+  return useQuery({
+    queryKey: [...dailySummaryQueryKey, "latest-recorded-at"],
+    queryFn: fetchLatestRecordedAt,
   });
 }
