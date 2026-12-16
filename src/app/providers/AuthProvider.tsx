@@ -49,7 +49,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+    } = supabase.auth.onAuthStateChange((event, nextSession) => {
+      // ログアウト時に前のユーザーのキャッシュが残らないよう全消去する
+      if (event === "SIGNED_OUT") {
+        queryClient.clear();
+      }
       onAuthStateChange(nextSession);
     });
 
