@@ -102,7 +102,8 @@ Repository secrets ではなく Environment secrets に置くこと。Environmen
 
 1. Supabaseダッシュボード → Authentication → Sign In / Providers を開く
 2. Email が **Disabled** になっていることを確認する。有効なら、Email を開いて Enable Email provider をオフにして保存する
-3. 登録済みのメールアドレスでパスワード・マジックリンクのログインが拒否され、Googleでのログインだけが通ることを確認する
+
+ダッシュボードで Email が Disabled と確認できれば足りる（本番のユーザーはGoogle SSO前提でパスワード未設定のため、ログイン操作での確認は無効化の証明にならない）。
 
 ### 2.6 ユーザー2名を手動作成
 
