@@ -173,7 +173,7 @@ pet-water-tracker/
 - Google SSO のみ対応（他のプロバイダは使用しない）
 - 利用者は事前登録した2名のみ
 - 新規サインアップは無効（`supabase/config.toml` の `enable_signup = false`）
-- Email プロバイダは、ローカルでは E2E のパスワードログインに使うため有効のまま残し、`[auth.email] enable_signup = false` で新規登録だけ止めている。本番ではダッシュボードで Email プロバイダを無効にする（`docs/deploy-guide.md` の 2.5）
+- Email プロバイダは、ローカルでは E2E のパスワードログインに使うため有効のまま残す（Supabase CLI では `[auth.email] enable_signup` が Email プロバイダの有効/無効に対応するため `true`）。新規登録の禁止はトップレベルの `enable_signup = false` で行う。本番ではダッシュボードで Email プロバイダを無効にする（`docs/deploy-guide.md` の 2.5）
 - Google プロバイダは `[auth.external.google]` で有効化し、Client ID / Secret は `.env` の `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` から読む
 
 ### 許可ユーザーの事前登録
