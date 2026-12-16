@@ -121,6 +121,7 @@ mise run e2e
 - テストは `e2e/**/*.e2e.ts`、設定は `vitest.e2e.config.ts`。ブラウザの操作には Playwright を使う
 - `e2e/globalSetup.ts` が、ローカルの Supabase を向くように画面をビルドし（`e2e/.dist/`）、`vite preview` で配信する。接続情報は `supabase status` から取得する
 - `e2e/harness.ts` が、Admin API でテスト用ユーザー（`e2e@example.com`）を作り、パスワードでログインしたセッションをブラウザの localStorage に入れる。画面は Google SSO のみだが、ローカルの Supabase ではメールとパスワードのログインが有効なため、この方法を使う
+- `e2e/harness.ts` の `createUserClient` で、ログイン済みの Supabase クライアントを作れる。2人目のユーザー（`e2e-other@example.com`）も用意しており、`e2e/recordedBy.e2e.ts` が、記録者（`*_recorded_by`）がクライアントの指定にかかわらず `auth.uid()` になることを PostgREST と RPC で確かめる
 - **各テストの前に、水皿・水皿記録・個別記録を全件削除する。** 手元の開発データも消える。誤って本番などを消さないよう、接続先が `127.0.0.1` / `localhost` でなければ実行しない
 - 失敗したときは、画面のスクリーンショットを `e2e/results/` に残す。CI ではアーティファクト `e2e-results` として保存する
 

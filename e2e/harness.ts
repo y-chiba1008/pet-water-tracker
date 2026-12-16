@@ -14,7 +14,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, expect, inject } from "vite
 
 const RESULTS_DIR = fileURLToPath(new URL("./results", import.meta.url));
 
-const TEST_USER = {
+export const TEST_USER = {
   email: "e2e@example.com",
   // ローカルの Supabase にだけ作る、E2E テスト専用のユーザー
   password: "e2e-password-local-only",
@@ -30,26 +30,49 @@ async function deleteAllRecords(admin: SupabaseClient): Promise<void> {
   }
 }
 
-/** テスト用ユーザーを作り、パスワードでログインしたセッションを返す。すでにあれば作らない。 */
-async function signInTestUser(
+/** 2人目のテスト用ユーザー。記録者がログイン中のユーザーになることの確認に使う。 */
+export const OTHER_USER = {
+  email: "e2e-other@example.com",
+  password: "e2e-other-password-local-only",
+};
+
+/** ユーザーを作り、パスワードでログインしたセッションを返す。すでにあれば作らない。 */
+async function signInUser(
   admin: SupabaseClient,
   publishable: SupabaseClient,
+  user: { email: string; password: string },
 ): Promise<Session> {
   const { error: createError } = await admin.auth.admin.createUser({
-    ...TEST_USER,
+    ...user,
     email_confirm: true,
     user_metadata: { full_name: "E2E ユーザー" },
   });
   if (createError && createError.code !== "email_exists") {
     throw new Error(`テスト用ユーザーの作成に失敗した: ${createError.message}`);
   }
-  const { data, error } = await publishable.auth.signInWithPassword(TEST_USER);
+  const { data, error } = await publishable.auth.signInWithPassword(user);
   if (error || !data.session) {
     throw new Error(
       `テスト用ユーザーのログインに失敗した: ${error?.message ?? "セッションがない"}`,
     );
   }
   return data.session;
+}
+
+/**
+ * ユーザーとしてログイン済みの Supabase クライアントとユーザー id を返す。
+ * 画面を通さず、そのユーザーの権限（RLS・トリガーの auth.uid()）で PostgREST を直接呼ぶときに使う。
+ */
+export async function createUserClient(user: {
+  email: string;
+  password: string;
+}): Promise<{ client: SupabaseClient; userId: string }> {
+  const supabase = inject("supabase");
+  const options = { auth: { persistSession: false, autoRefreshToken: false } };
+  const admin = createClient(supabase.url, supabase.secretKey, options);
+  const client = createClient(supabase.url, supabase.publishableKey, options);
+  const session = await signInUser(admin, client, user);
+  return { client, userId: session.user.id };
 }
 
 /** supabase-js がセッションを保存する localStorage のキー。 */
@@ -79,7 +102,7 @@ export function setupApp(): TestContext {
   const pageErrors: Error[] = [];
 
   beforeAll(async () => {
-    session = await signInTestUser(admin, publishable);
+    session = await signInUser(admin, publishable, TEST_USER);
     // WSL2 の画面の指定が残っていると、ヘッドレスでも描画が進まないことがあるため、外して起動する
     browser = await chromium.launch({
       env: { ...process.env, DISPLAY: "", WAYLAND_DISPLAY: "" },
