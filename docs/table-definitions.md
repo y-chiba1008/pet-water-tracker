@@ -31,6 +31,7 @@ Supabase Authの `auth.users` と1:1で対応するアプリ用のユーザー�
 | is_active  | boolean     | NOT NULL | 廃止フラグ（default: true）。物理削除せず論理削除で対応 |
 
 - 主キー: `id`
+- 進行中サイクル（`bowl_records.end_time IS NULL`）がある水皿は、`is_active` を false にできない（トリガー `bowls_reject_deactivate_with_active_cycle`。SQLSTATE `PT409`）。先に終了を記録する
 
 ---
 

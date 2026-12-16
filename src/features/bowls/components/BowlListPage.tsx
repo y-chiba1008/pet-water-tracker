@@ -25,7 +25,9 @@ type FormDialogState =
   | { open: true; mode: "create" }
   | { open: true; mode: "edit"; bowl: Bowl };
 
-type DeactivateDialogState = { open: false } | { open: true; bowl: Bowl };
+type DeactivateDialogState =
+  | { open: false }
+  | { open: true; bowl: Bowl; blockedByActiveCycle: boolean };
 
 export function BowlListPage() {
   const { data: bowls = [], isLoading, isError, refetch, isFetching } = useBowls();
@@ -67,7 +69,8 @@ export function BowlListPage() {
   const listLoading = isLoading || cyclesLoading || latestLoading;
   const listError = isError || cyclesError || latestError;
   const listFetching = isFetching || cyclesFetching || latestFetching;
-  const activeCount = activeCyclesByBowlId.size;
+  // 削除済みの水皿に残ったサイクルは数えず、有効な水皿に紐づくものだけを数える
+  const activeCount = bowls.filter((bowl) => activeCyclesByBowlId.has(bowl.id)).length;
 
   function resolveCycleDisplay(bowl: Bowl): BowlCycleDisplay {
     const active = activeCyclesByBowlId.get(bowl.id);
@@ -201,7 +204,11 @@ export function BowlListPage() {
                 }}
                 onDeactivate={(target) => {
                   setDeactivateError(null);
-                  setDeactivateDialog({ open: true, bowl: target });
+                  setDeactivateDialog({
+                    open: true,
+                    bowl: target,
+                    blockedByActiveCycle: activeCyclesByBowlId.has(target.id),
+                  });
                 }}
               />
             ))}
@@ -227,6 +234,7 @@ export function BowlListPage() {
       <DeactivateBowlDialog
         open={deactivateDialog.open}
         bowlName={deactivateDialog.open ? deactivateDialog.bowl.name : ""}
+        blockedByActiveCycle={deactivateDialog.open && deactivateDialog.blockedByActiveCycle}
         isSubmitting={deactivateBowl.isPending}
         errorMessage={deactivateError}
         onOpenChange={(open) => {
