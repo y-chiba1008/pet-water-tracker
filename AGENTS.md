@@ -57,14 +57,13 @@ Supabaseへのクエリはコンポーネント・hookに直書きせず、`api/
 // features/bowl-records/domain/bowlRecord.ts
 export function calcWaterAmount(start: number, end: number): number;
 export function isAbnormal(start: number, end: number): boolean;
-export function isActiveCycle(record: BowlRecord): boolean;
 ```
 
 `domain/` は `bowl-records` と `visualization` にのみ配置（単純なCRUDの feature には置かない）。
 
 ### カスタムHook + TanStack Query（状態管理）
 
-- コンポーネントからは `useActiveCycle(bowlId)` / `useDailySummary(date)` のようなhookを呼ぶ
+- コンポーネントからは `useActiveCycles()` / `useDailySummary(date)` のようなhookを呼ぶ
 - キャッシュ・ローディング・再検証は TanStack Query に委譲する
 
 ### 判別可能なUnion型でフォーム状態をモデリング
@@ -106,7 +105,7 @@ src/
 │   ├── bowls/                         # 水皿管理
 │   ├── bowl-records/                  # 水皿記録
 │   │   ├── domain/
-│   │   │   └── bowlRecord.ts          # calcWaterAmount, isAbnormal, isActiveCycle
+│   │   │   └── bowlRecord.ts          # calcWaterAmount, isAbnormal, checkRecordedAtConsistency
 │   │   └── api/
 │   │       └── bowlRecordRepository.ts
 │   ├── individual-records/            # 個別記録

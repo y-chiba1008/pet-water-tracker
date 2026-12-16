@@ -32,7 +32,6 @@ if (emails.length === 0) {
   console.error("scripts/seed-users.config.json の users に作成するユーザーがありません");
   process.exit(1);
 }
-console.log(supabaseUrl);
 
 const supabaseAdmin = createClient(supabaseUrl, serviceRoleKey, {
   auth: { autoRefreshToken: false, persistSession: false },

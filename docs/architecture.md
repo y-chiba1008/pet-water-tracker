@@ -20,7 +20,7 @@ Supabaseへのクエリをコンポーネントやhookに直書きせず、`bowl
 
 ```
 src/features/bowl-records/api/bowlRecordRepository.ts
-  - fetchActiveCycle(bowlId)
+  - fetchAllActiveCycles()
   - insertStartRecord(...)
   - updateEndRecord(...)
 ```
@@ -33,14 +33,12 @@ src/features/bowl-records/api/bowlRecordRepository.ts
 
 - 飲水量 = 開始容量 − 終了容量
 - 終了容量 > 開始容量なら異常値
-- 進行中サイクルかどうかの判定
 - 日別集計
 
 ```ts
 // domain/bowlRecord.ts
 export function calcWaterAmount(start: number, end: number): number;
 export function isAbnormal(start: number, end: number): boolean;
-export function isActiveCycle(record: BowlRecord): boolean;
 ```
 
 日別集計では、**データが存在しない日は 0ml として扱う**。
@@ -53,7 +51,7 @@ export function isActiveCycle(record: BowlRecord): boolean;
 
 ### 2.3 カスタムHook + TanStack Query（状態管理）
 
-Repositoryをラップし、コンポーネントからは `useActiveCycle(bowlId)` / `useDailySummary(date)` のようなhookだけを呼ぶ形にする。キャッシュ・ローディング・再検証はTanStack Queryに任せる。
+Repositoryをラップし、コンポーネントからは `useActiveCycles()` / `useDailySummary(date)` のようなhookだけを呼ぶ形にする。キャッシュ・ローディング・再検証はTanStack Queryに任せる。
 
 **理由**：Reduxのような重い状態管理は今回の規模（画面5つ、ユーザー2名）には過剰。Query + Contextくらいのシンプルな構成が扱いやすい。
 
@@ -109,12 +107,12 @@ src/
 │   │   │   ├── BowlRecordPage.tsx
 │   │   │   └── BowlRecordForm.tsx      # 進行中サイクル有無で表示切替
 │   │   ├── hooks/
-│   │   │   ├── useActiveCycle.ts       # 進行中サイクル取得
+│   │   │   ├── useActiveCycle.ts       # 進行中サイクル・直近の完了サイクル取得
 │   │   │   └── useBowlRecordMutations.ts # insert/update
 │   │   ├── api/
 │   │   │   └── bowlRecordRepository.ts
 │   │   ├── domain/
-│   │   │   └── bowlRecord.ts           # calcWaterAmount, isAbnormal, isActiveCycle
+│   │   │   └── bowlRecord.ts           # calcWaterAmount, isAbnormal, checkRecordedAtConsistency
 │   │   └── types.ts
 │   │
 │   ├── individual-records/             # 個別記録
