@@ -130,17 +130,30 @@ describe("BowlRecordPage error UI", () => {
       );
     });
 
-    it("hides the form while loading", () => {
+    it("shows the loading message instead of the form while loading, keeping the selector", () => {
       mockedUseLatestCompletedCycle.mockReturnValue(
         asHookResult({ data: undefined, isLoading: true, isError: false }),
       );
 
       render(<BowlRecordPage />);
 
+      expect(screen.getByText("読み込み中…")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /リビング/ })).toBeInTheDocument();
       expect(screen.queryByRole("button", { name: "記録を保存する" })).toBeNull();
     });
 
-    it("hides the form on failure and reloads on click", async () => {
+    it("shows the form once the latest cycle is loaded", () => {
+      mockedUseLatestCompletedCycle.mockReturnValue(
+        asHookResult({ data: null, isLoading: false, isError: false }),
+      );
+
+      render(<BowlRecordPage />);
+
+      expect(screen.queryByText("読み込み中…")).toBeNull();
+      expect(screen.getByRole("button", { name: "記録を保存する" })).toBeInTheDocument();
+    });
+
+    it("hides the form on failure, keeps the selector, and reloads only the latest cycle", async () => {
       const user = userEvent.setup();
       const refetchLatest = vi.fn<() => void>();
       mockedUseLatestCompletedCycle.mockReturnValue(
@@ -155,7 +168,8 @@ describe("BowlRecordPage error UI", () => {
 
       render(<BowlRecordPage />);
 
-      expect(screen.getByRole("alert")).toHaveTextContent("水皿記録データの取得に失敗しました。");
+      expect(screen.getByRole("alert")).toHaveTextContent("前回の記録の取得に失敗しました。");
+      expect(screen.getByRole("button", { name: /リビング/ })).toBeInTheDocument();
       expect(screen.queryByRole("button", { name: "記録を保存する" })).toBeNull();
 
       await user.click(screen.getByRole("button", { name: "再読み込み" }));

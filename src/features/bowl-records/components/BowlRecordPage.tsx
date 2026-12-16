@@ -82,7 +82,7 @@ export function BowlRecordPage() {
 
   const activeCycle = effectiveBowlId ? (activeCyclesByBowlId.get(effectiveBowlId) ?? null) : null;
 
-  // 前回時刻との前後の検証に使うため、取得中・失敗中はフォームを出さない
+  // 前回時刻との前後の検証に使うため、取得中・失敗中はフォームの部分だけを取得状況の表示に差し替える
   const {
     data: latestCompleted = null,
     isLoading: latestLoading,
@@ -103,8 +103,8 @@ export function BowlRecordPage() {
 
   const isSubmitting = insertStart.isPending || updateEnd.isPending || completeAndStart.isPending;
 
-  const isLoading = bowlsLoading || cyclesLoading || latestLoading;
-  const isError = bowlsError || cyclesError || latestError;
+  const isLoading = bowlsLoading || cyclesLoading;
+  const isError = bowlsError || cyclesError;
 
   function handleSaveError(error: unknown) {
     // 競合のときは最新の状態を読み直してフォームが作り直されるため、フォーカスをフォームの領域へ戻す
@@ -182,13 +182,10 @@ export function BowlRecordPage() {
         {isError ? (
           <FetchErrorMessage
             message="水皿記録データの取得に失敗しました。もう一度お試しください。"
-            isRetrying={bowlsFetching || cyclesFetching || latestFetching}
+            isRetrying={bowlsFetching || cyclesFetching}
             onRetry={() => {
               void refetchBowls();
               void refetchCycles();
-              if (latestError) {
-                void refetchLatest();
-              }
             }}
           />
         ) : null}
@@ -222,16 +219,29 @@ export function BowlRecordPage() {
               }}
             />
 
+            {/* フォーカスの復帰先なので、前回記録の取得状況にかかわらず常に残す */}
             <div ref={formAreaRef} tabIndex={-1} className="outline-none">
-              <BowlRecordForm
-                formState={formState}
-                bowlKey={`${effectiveBowlId}:${formState.mode}:${activeCycle?.id ?? "none"}`}
-                previousRecordedAt={previousRecordedAt}
-                isSubmitting={isSubmitting}
-                errorMessage={formError}
-                onSubmitNoActiveCycle={handleNoActiveCycleSubmit}
-                onSubmitActiveCycle={handleActiveCycleSubmit}
-              />
+              {latestLoading ? <LoadingMessage /> : null}
+              {!latestLoading && latestError ? (
+                <FetchErrorMessage
+                  message="前回の記録の取得に失敗しました。もう一度お試しください。"
+                  isRetrying={latestFetching}
+                  onRetry={() => {
+                    void refetchLatest();
+                  }}
+                />
+              ) : null}
+              {!latestLoading && !latestError ? (
+                <BowlRecordForm
+                  formState={formState}
+                  bowlKey={`${effectiveBowlId}:${formState.mode}:${activeCycle?.id ?? "none"}`}
+                  previousRecordedAt={previousRecordedAt}
+                  isSubmitting={isSubmitting}
+                  errorMessage={formError}
+                  onSubmitNoActiveCycle={handleNoActiveCycleSubmit}
+                  onSubmitActiveCycle={handleActiveCycleSubmit}
+                />
+              ) : null}
             </div>
           </>
         ) : null}
