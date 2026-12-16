@@ -391,16 +391,21 @@ Issue に紐づく作業では、ブランチ名を `<プレフィックス>/#<i
 
 ソースコードの修正がある場合、ユーザーから指示があるまでコミットしない（ユーザーが動作確認してから指示する）。
 
-### Git / バージョンアップ（PR作成前）
+### Git / バージョンアップ（マージ前）
 
-PR を作成する前に、その PR に**ソースコードの変更**（`src/` などアプリ本体の変更。ドキュメントのみ・CI設定のみなどは対象外）がある場合は、当該ブランチ上でバージョンアップを行い、その変更も同じ PR に含める。
+その PR に**ソースコードの変更**（`src/` などアプリ本体の変更。ドキュメントのみ・CI設定のみなどは対象外）がある場合は、PR 作成時にはバージョンを上げない。マージの承認を得た後に、PR のブランチへ `main` を取り込んでからバージョンアップを行い、tag を push してからマージする。バージョンコミットは PR のブランチに乗せる。
 
 ```bash
-# minor / patch はエージェントが判断する（メジャーは個別指示があるときのみ）
-pnpm version minor   # または pnpm version patch
+# マージの承認後、PR のブランチで main を取り込む
+git fetch origin
+git merge origin/main
 
-# pnpm version が作成した tag を origin に push
+# minor / patch はエージェントが判断する（メジャーは個別指示があるときのみ）
+pnpm version patch   # または pnpm version minor
+
+# pnpm version が作成した tag と、バージョンコミットを origin に push
 git push origin vX.Y.Z
+git push
 ```
 
 判断の目安:
@@ -412,6 +417,7 @@ git push origin vX.Y.Z
 | `major` | **行わない**（ユーザーから個別に指示があった場合のみ） |
 
 - `pnpm version` は `package.json` の更新・コミット・tag 作成を行う。バージョンコミットは PR のブランチに乗せる
+- 先に `main` を取り込むのは、ほかの PR が先にバージョンを上げていても、バージョンが重ならないようにするため
 - tag の push（`git push origin vX.Y.Z`）を忘れない
 - ドキュメントのみ・依存の自動更新のみなど、ソースコード変更がない PR ではバージョンアップしない
 
@@ -439,11 +445,15 @@ pnpm splinter  # 警告がないことを確認
 
 警告を残したままにしない。
 
-### PR作成前（ソースコード変更がある場合）
+### マージ前（ソースコード変更がある場合）
+
+PR 作成時にはバージョンを上げない。マージの承認を得た後に、次を行ってからマージする。
 
 ```bash
-pnpm version minor   # または patch（エージェントが判断）
+git merge origin/main   # PR のブランチへ main を取り込む
+pnpm version patch      # または minor（エージェントが判断）
 git push origin vX.Y.Z
+git push
 ```
 
 バージョンアップのコミット・tag を当該 PR に含めること。
