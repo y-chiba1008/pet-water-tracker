@@ -10,12 +10,14 @@ export type InsertStartRecordInput = {
   bowlId: string;
   startTime: string;
   startAmountMl: number;
+  recordedBy: string;
 };
 
 export type UpdateEndRecordInput = {
   id: string;
   endTime: string;
   endAmountMl: number;
+  recordedBy: string;
 };
 
 export type CompleteCycleAndStartNextInput = {
@@ -24,4 +26,5 @@ export type CompleteCycleAndStartNextInput = {
   endAmountMl: number;
   startTime: string;
   startAmountMl: number;
+  recordedBy: string;
 };

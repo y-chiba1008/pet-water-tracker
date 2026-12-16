@@ -179,6 +179,7 @@ export type Database = {
           p_active_record_id: string
           p_end_amount_ml: number
           p_end_time: string
+          p_recorded_by: string
           p_start_amount_ml: number
           p_start_time: string
         }

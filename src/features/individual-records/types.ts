@@ -5,4 +5,5 @@ export type IndividualRecord = Tables<"individual_records">;
 export type InsertIndividualRecordInput = {
   recordedAt: string;
   amountMl: number;
+  recordedBy: string;
 };

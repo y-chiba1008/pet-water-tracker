@@ -12,6 +12,7 @@ export async function insertIndividualRecord(
     .insert({
       recorded_at: input.recordedAt,
       amount_ml: input.amountMl,
+      recorded_by: input.recordedBy,
     })
     .select("*")
     .single();
