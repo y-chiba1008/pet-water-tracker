@@ -79,7 +79,7 @@ CREATE UNIQUE INDEX bowl_records_active_cycle_idx
   - `bowl_records_end_amount_ml_range`: `end_amount_ml` は 0 以上かつ `start_amount_ml` 以下
   - `bowl_records_end_time_after_start`: `end_time >= start_time`
   - `bowl_records_end_columns_consistent`: `end_time` / `end_amount_ml` / `end_recorded_by` は3つそろって NULL（進行中）か、3つそろって値がある（完了）
-  - トリガー `bowl_records_reject_start_before_previous_end`: 同じ水皿の完了済みサイクルの `end_time` より前の `start_time` では、サイクルを開始できない（INSERT時。等しい時刻は許可）。SQLSTATE `PT409`。画面の状態が古いまま、前回の終了時刻より前の日時で開始するのを防ぐ
+  - トリガー `bowl_records_reject_start_before_previous_end`: 同じ水皿の完了済みサイクルの `end_time` より前の `start_time` では、サイクルを開始できない（INSERT後に検査。等しい時刻は許可）。SQLSTATE `PT409`。画面の状態が古いまま前回の終了時刻より前の日時で開始するのを防ぐ。同時に別の人が終了している場合も、コミット済みの終了を見て拒否する。過去の記録が原因でも同じエラーになる
 - **列単位の UPDATE 権限**: `authenticated` が更新できる列は `end_time` / `end_amount_ml` / `end_recorded_by` のみ（`bowl_id` や `start_*` は書き換えられない。`updated_at` はトリガーが設定する）
 
 ### 書き込みの方法
