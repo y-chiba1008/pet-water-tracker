@@ -18,6 +18,7 @@ import type { BowlFormState, BowlRecord } from "@/features/bowl-records/types";
 import { AmountField } from "@/shared/components/AmountField";
 import { DateTimeField } from "@/shared/components/DateTimeField";
 import { RecordSubmitButton } from "@/shared/components/RecordSubmitButton";
+import { useNow } from "@/shared/hooks/useNow";
 import { formatClockTime, formatElapsedLabel, toDateTimeLocalValue } from "@/shared/lib/dateTime";
 import { setAmountValueAs } from "@/shared/lib/setAmountValueAs";
 import { cn } from "@/lib/utils";
@@ -358,10 +359,17 @@ function StatusBanner(props: StatusBannerProps) {
       </div>
       <div className="shrink-0 border-l border-[#E7DFD8] pl-3 text-right">
         <span className="block text-xs text-[#78716C]">経過</span>
-        <p className="text-xs font-semibold text-[#292524]">
-          {formatElapsedLabel(props.startTime)}
-        </p>
+        <ElapsedLabel startTime={props.startTime} />
       </div>
     </div>
+  );
+}
+
+/** 経過時間の表示。1分ごとの更新は、経過を出すこのコンポーネントだけで行う */
+function ElapsedLabel({ startTime }: { startTime: string }) {
+  const now = useNow();
+
+  return (
+    <p className="text-xs font-semibold text-[#292524]">{formatElapsedLabel(startTime, now)}</p>
   );
 }

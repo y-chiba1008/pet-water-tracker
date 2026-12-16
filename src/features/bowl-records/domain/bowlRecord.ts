@@ -16,7 +16,7 @@ export function isActiveCycle(record: BowlRecord): boolean {
   return record.end_time === null;
 }
 
-export type RecordedAtIssue = "before_previous" | "future";
+export type RecordedAtIssue = "before_previous" | "future" | "invalid";
 
 export type RecordedAtConsistency = { ok: true } | { ok: false; reason: RecordedAtIssue };
 
@@ -34,7 +34,7 @@ export function checkRecordedAtConsistency(
   const recorded = truncateToMinute(new Date(recordedAt));
 
   if (Number.isNaN(recorded.getTime())) {
-    return { ok: false, reason: "future" };
+    return { ok: false, reason: "invalid" };
   }
 
   const now = truncateToMinute(options.now ?? new Date());
@@ -57,5 +57,7 @@ export function recordedAtIssueMessage(reason: RecordedAtIssue): string {
       return "前回の記録時刻以降の日時を入力してください。";
     case "future":
       return "現在時刻以前の日時を入力してください。";
+    case "invalid":
+      return "正しい日時を入力してください。";
   }
 }

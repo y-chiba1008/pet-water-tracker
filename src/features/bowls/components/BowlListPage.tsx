@@ -21,17 +21,18 @@ import {
   useActiveCycles,
   useLatestCompletedCyclesByBowlIds,
 } from "@/features/bowl-records/hooks/useActiveCycle";
+import { useNow } from "@/shared/hooks/useNow";
 import { formatExchangeElapsedLabel, formatLatestCompletedAtLabel } from "@/shared/lib/dateTime";
 import { AppShell } from "@/shared/components/AppShell";
 import { FetchErrorMessage, LoadingMessage } from "@/shared/components/QueryStatusMessage";
 import { Button } from "@/components/ui/button";
 
-type FormDialogState =
-  | { open: false }
-  | { open: true; mode: "create" }
-  | { open: true; mode: "edit"; bowl: Bowl };
+// 閉じるアニメーション中も内容を保つため、モードと対象の水皿は open と別に保持する
+type FormDialogState = { open: boolean } & (
+  | { mode: "create"; bowl: null }
+  | { mode: "edit"; bowl: Bowl }
+);
 
-// 閉じるアニメーション中も内容を保つため、対象の水皿は open と別に保持する
 type DeactivateDialogState = { open: boolean; bowl: Bowl | null };
 
 export function BowlListPage() {
@@ -43,11 +44,17 @@ export function BowlListPage() {
     refetch: refetchCycles,
     isFetching: cyclesFetching,
   } = useActiveCycles();
+  // 経過時間の表示を画面を開いたまま更新する
+  const now = useNow();
   const createBowl = useCreateBowl();
   const updateBowlName = useUpdateBowlName();
   const deactivateBowl = useDeactivateBowl();
 
-  const [formDialog, setFormDialog] = useState<FormDialogState>({ open: false });
+  const [formDialog, setFormDialog] = useState<FormDialogState>({
+    open: false,
+    mode: "create",
+    bowl: null,
+  });
   const [deactivateDialog, setDeactivateDialog] = useState<DeactivateDialogState>({
     open: false,
     bowl: null,
@@ -88,7 +95,7 @@ export function BowlListPage() {
     if (active) {
       return {
         status: "active",
-        detailLabel: formatExchangeElapsedLabel(active.start_time),
+        detailLabel: formatExchangeElapsedLabel(active.start_time, now),
       };
     }
 
@@ -96,7 +103,7 @@ export function BowlListPage() {
     if (latest?.end_time) {
       return {
         status: "standby",
-        detailLabel: formatLatestCompletedAtLabel(latest.end_time),
+        detailLabel: formatLatestCompletedAtLabel(latest.end_time, now),
       };
     }
 
@@ -122,7 +129,7 @@ export function BowlListPage() {
           name: values.name,
         });
       }
-      setFormDialog({ open: false });
+      setFormDialog((prev) => ({ ...prev, open: false }));
     } catch {
       setFormError("保存に失敗しました。もう一度お試しください。");
     }
@@ -178,7 +185,7 @@ export function BowlListPage() {
             className="h-10 shrink-0 gap-1 rounded-full bg-[#0EA5E9] px-4 text-sm font-semibold text-white shadow-[0_4px_14px_rgba(14,165,233,0.25)] hover:bg-[#0284C7]"
             onClick={() => {
               setFormError(null);
-              setFormDialog({ open: true, mode: "create" });
+              setFormDialog({ open: true, mode: "create", bowl: null });
             }}
           >
             <Plus className="size-4" />
@@ -230,13 +237,13 @@ export function BowlListPage() {
 
       <BowlFormDialog
         open={formDialog.open}
-        mode={formDialog.open ? formDialog.mode : "create"}
-        initialName={formDialog.open && formDialog.mode === "edit" ? formDialog.bowl.name : ""}
+        mode={formDialog.mode}
+        initialName={formDialog.mode === "edit" ? formDialog.bowl.name : ""}
         isSubmitting={isFormSubmitting}
         errorMessage={formError}
         onOpenChange={(open) => {
           if (!open) {
-            setFormDialog({ open: false });
+            setFormDialog((prev) => ({ ...prev, open: false }));
             setFormError(null);
           }
         }}

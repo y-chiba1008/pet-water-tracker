@@ -98,11 +98,15 @@ describe("checkRecordedAtConsistency", () => {
     ).toEqual({ ok: true });
   });
 
-  it("rejects an invalid datetime as future", () => {
+  it("rejects an invalid datetime as invalid", () => {
     expect(checkRecordedAtConsistency("not-a-date", { now })).toEqual({
       ok: false,
-      reason: "future",
+      reason: "invalid",
     });
+  });
+
+  it("rejects an empty datetime as invalid", () => {
+    expect(checkRecordedAtConsistency("", { now })).toEqual({ ok: false, reason: "invalid" });
   });
 
   it("ignores empty or invalid previousAt", () => {
@@ -137,5 +141,6 @@ describe("recordedAtIssueMessage", () => {
       "前回の記録時刻以降の日時を入力してください。",
     );
     expect(recordedAtIssueMessage("future")).toBe("現在時刻以前の日時を入力してください。");
+    expect(recordedAtIssueMessage("invalid")).toBe("正しい日時を入力してください。");
   });
 });
