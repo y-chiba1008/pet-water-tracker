@@ -55,7 +55,7 @@ export type Database = {
           end_time?: string | null
           id?: string
           start_amount_ml: number
-          start_recorded_by: string
+          start_recorded_by?: string
           start_time: string
           updated_at?: string
         }
@@ -129,7 +129,7 @@ export type Database = {
           created_at?: string
           id?: string
           recorded_at: string
-          recorded_by: string
+          recorded_by?: string
         }
         Update: {
           amount_ml?: number
