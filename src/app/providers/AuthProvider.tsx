@@ -1,10 +1,12 @@
 import { useEffect, useEffectEvent, useState, type ReactNode } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { getSession } from "@/features/login/api/authRepository";
 import { AuthContext } from "@/features/login/hooks/authContext";
 import { supabase } from "@/shared/lib/supabaseClient";
 import type { Session } from "@supabase/supabase-js";
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const queryClient = useQueryClient();
   const [session, setSession] = useState<Session | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [sessionError, setSessionError] = useState<string | null>(null);
@@ -55,7 +57,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       cancelled = true;
       subscription.unsubscribe();
     };
-  }, []);
+  }, [queryClient]);
 
   return (
     <AuthContext
