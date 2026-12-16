@@ -24,6 +24,9 @@ set +a
 : "${SUPABASE_PROJECT_REF:?SUPABASE_PROJECT_REF を .env に設定してください}"
 : "${SUPABASE_DB_PW:?SUPABASE_DB_PW を .env に設定してください}"
 
+# パスワードを引数で渡すとプロセス一覧から見えるため、supabase CLI が読む環境変数で渡す
+export SUPABASE_DB_PASSWORD="$SUPABASE_DB_PW"
+
 TIMESTAMP="$(date +%Y%m%d-%H%M%S)"
 OUT_DIR="$ROOT/docs/private/db_backups/${TIMESTAMP}"
 mkdir -p "$OUT_DIR"
@@ -33,18 +36,15 @@ echo "出力先: ${OUT_DIR}"
 
 supabase db dump \
   --project-ref "$SUPABASE_PROJECT_REF" \
-  --password "$SUPABASE_DB_PW" \
   --role-only \
   --file "$OUT_DIR/roles.sql"
 
 supabase db dump \
   --project-ref "$SUPABASE_PROJECT_REF" \
-  --password "$SUPABASE_DB_PW" \
   --file "$OUT_DIR/schema.sql"
 
 supabase db dump \
   --project-ref "$SUPABASE_PROJECT_REF" \
-  --password "$SUPABASE_DB_PW" \
   --data-only \
   --use-copy \
   --file "$OUT_DIR/data.sql"
