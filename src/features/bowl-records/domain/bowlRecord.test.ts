@@ -3,26 +3,8 @@ import {
   calcWaterAmount,
   checkRecordedAtConsistency,
   isAbnormal,
-  isActiveCycle,
   recordedAtIssueMessage,
 } from "@/features/bowl-records/domain/bowlRecord";
-import type { BowlRecord } from "@/features/bowl-records/types";
-
-function makeRecord(overrides: Partial<BowlRecord> = {}): BowlRecord {
-  return {
-    id: "record-1",
-    bowl_id: "bowl-1",
-    start_time: "2026-09-21T00:00:00.000Z",
-    start_amount_ml: 240,
-    start_recorded_by: "user-1",
-    end_time: null,
-    end_amount_ml: null,
-    end_recorded_by: null,
-    created_at: "2026-09-21T00:00:00.000Z",
-    updated_at: "2026-09-21T00:00:00.000Z",
-    ...overrides,
-  };
-}
 
 describe("calcWaterAmount", () => {
   it("returns start minus end", () => {
@@ -46,16 +28,6 @@ describe("isAbnormal", () => {
 
   it("is true when end exceeds start", () => {
     expect(isAbnormal(200, 250)).toBe(true);
-  });
-});
-
-describe("isActiveCycle", () => {
-  it("is true when end_time is null", () => {
-    expect(isActiveCycle(makeRecord({ end_time: null }))).toBe(true);
-  });
-
-  it("is false when end_time is set", () => {
-    expect(isActiveCycle(makeRecord({ end_time: "2026-09-21T12:00:00.000Z" }))).toBe(false);
   });
 });
 

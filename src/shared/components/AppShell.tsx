@@ -30,11 +30,9 @@ const navItems = [
 type AppShellProps = {
   title: string;
   children: ReactNode;
-  /** ページ固有のヘッダアクション（アカウントメニューの左側に並置） */
-  headerAction?: ReactNode;
 };
 
-export function AppShell({ title, children, headerAction }: AppShellProps) {
+export function AppShell({ title, children }: AppShellProps) {
   return (
     <div className="flex min-h-svh flex-col bg-[#FAF7F2] text-[#292524] selection:bg-[#E0F2FE] selection:text-[#006591]">
       <header className="fixed top-0 z-40 w-full bg-[#fff8f5]/80 shadow-[0_1px_8px_rgba(0,0,0,0.04)] backdrop-blur-xl">
@@ -59,7 +57,6 @@ export function AppShell({ title, children, headerAction }: AppShellProps) {
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-2">
-            {headerAction}
             <UserMenu />
           </div>
         </div>
@@ -73,21 +70,6 @@ export function AppShell({ title, children, headerAction }: AppShellProps) {
         <div className="mx-auto grid h-16 max-w-screen-md grid-cols-4 items-center px-1">
           {navItems.map((item) => {
             const Icon = item.icon;
-
-            if ("disabled" in item && item.disabled) {
-              return (
-                <span
-                  key={item.label}
-                  aria-disabled
-                  className="flex h-full min-h-11 min-w-11 flex-col items-center justify-center gap-0.5 text-[#A8A29E]"
-                >
-                  <Icon className="size-6" strokeWidth={1.75} />
-                  <span className="text-[11px] leading-[14px] font-medium tracking-wide">
-                    {item.label}
-                  </span>
-                </span>
-              );
-            }
 
             return (
               <NavLink

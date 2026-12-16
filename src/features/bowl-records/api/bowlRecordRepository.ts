@@ -10,21 +10,6 @@ import type {
   UpdateEndRecordInput,
 } from "@/features/bowl-records/types";
 
-export async function fetchActiveCycle(bowlId: string): Promise<BowlRecord | null> {
-  const { data, error } = await supabase
-    .from("bowl_records")
-    .select("*")
-    .eq("bowl_id", bowlId)
-    .is("end_time", null)
-    .maybeSingle();
-
-  if (error) {
-    throw error;
-  }
-
-  return data;
-}
-
 export async function fetchAllActiveCycles(): Promise<BowlRecord[]> {
   const { data, error } = await supabase.from("bowl_records").select("*").is("end_time", null);
 
