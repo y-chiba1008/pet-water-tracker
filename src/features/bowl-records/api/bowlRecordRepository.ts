@@ -62,20 +62,12 @@ export async function fetchLatestCompletedCyclesByBowlIds(
     return new Map();
   }
 
-  const { data, error } = await supabase
-    .from("bowl_records")
-    .select("*")
-    .in("bowl_id", uniqueBowlIds)
-    .not("end_time", "is", null)
-    .order("end_time", { ascending: false });
-
-  if (error) {
-    throw error;
-  }
+  // 全件取得すると、PostgREST の max_rows を超えたときに最新の記録が欠けるため、水皿ごとに最新1件だけを取得する
+  const records = await Promise.all(uniqueBowlIds.map((id) => fetchLatestCompletedCycle(id)));
 
   const latestByBowlId = new Map<string, BowlRecord>();
-  for (const record of data) {
-    if (!latestByBowlId.has(record.bowl_id)) {
+  for (const record of records) {
+    if (record) {
       latestByBowlId.set(record.bowl_id, record);
     }
   }
