@@ -66,6 +66,13 @@ CREATE UNIQUE INDEX bowl_records_active_cycle_idx
 
 同一水皿に対して進行中サイクルが同時に2件以上存在することをDB側で防止する。
 
+- **検索用インデックス**（`bowl_records` / `individual_records`）:
+  - `bowl_records_bowl_id_end_time_idx`: `(bowl_id, end_time DESC)`、`end_time IS NOT NULL` のみ。水皿ごとの最新の完了サイクルの取得用
+  - `bowl_records_end_time_idx`: `(end_time)`、`end_time IS NOT NULL` のみ。期間集計と最新日時の取得用
+  - `bowl_records_start_recorded_by_idx` / `bowl_records_end_recorded_by_idx`: 外部キー列
+  - `individual_records_recorded_at_idx`: `(recorded_at)`。期間集計と最新日時の取得用
+  - `individual_records_recorded_by_idx`: 外部キー列
+
 - **CHECK 制約**（クライアントの検証と同じ範囲をDB側でも強制する）:
   - `bowl_records_start_amount_ml_range`: `start_amount_ml` は 0〜5000
   - `bowl_records_end_amount_ml_range`: `end_amount_ml` は 0 以上かつ `start_amount_ml` 以下
