@@ -38,18 +38,18 @@ Supabase Authの `auth.users` と1:1で対応するアプリ用のユーザー�
 
 交換〜交換までの1サイクルを1レコードとして管理する。
 
-| カラム名          | 型          | NULL     | 説明                                                                      |
-| ----------------- | ----------- | -------- | ------------------------------------------------------------------------- |
-| id                | uuid        | NOT NULL | 主キー（default: gen_random_uuid()）                                      |
-| bowl_id           | uuid        | NOT NULL | 対象水皿（`bowls.id` への外部キー）                                       |
-| start_time        | timestamptz | NOT NULL | 交換直後（開始）の記録時刻                                                |
-| start_amount_ml   | integer     | NOT NULL | 交換直後の容量（ml）                                                      |
-| start_recorded_by | uuid        | NOT NULL | 開始記録を行ったユーザー（`users.id` への外部キー）                       |
-| end_time          | timestamptz | NULL     | 次の交換直前（終了）の記録時刻。進行中サイクルはNULL                      |
-| end_amount_ml     | integer     | NULL     | 次の交換直前の容量（ml）。進行中サイクルはNULL                            |
-| end_recorded_by   | uuid        | NULL     | 終了記録を行ったユーザー（`users.id` への外部キー）。進行中サイクルはNULL |
-| created_at        | timestamptz | NOT NULL | レコード作成日時                                                          |
-| updated_at        | timestamptz | NOT NULL | レコード更新日時（終了記録の追記時に更新）                                |
+| カラム名          | 型          | NULL     | 説明                                                                                                     |
+| ----------------- | ----------- | -------- | -------------------------------------------------------------------------------------------------------- |
+| id                | uuid        | NOT NULL | 主キー（default: gen_random_uuid()）                                                                     |
+| bowl_id           | uuid        | NOT NULL | 対象水皿（`bowls.id` への外部キー）                                                                      |
+| start_time        | timestamptz | NOT NULL | 交換直後（開始）の記録時刻                                                                               |
+| start_amount_ml   | integer     | NOT NULL | 交換直後の容量（ml）                                                                                     |
+| start_recorded_by | uuid        | NOT NULL | 開始記録を行ったユーザー（`users.id` への外部キー。DB が `auth.uid()` を設定する）                       |
+| end_time          | timestamptz | NULL     | 次の交換直前（終了）の記録時刻。進行中サイクルはNULL                                                     |
+| end_amount_ml     | integer     | NULL     | 次の交換直前の容量（ml）。進行中サイクルはNULL                                                           |
+| end_recorded_by   | uuid        | NULL     | 終了記録を行ったユーザー（`users.id` への外部キー。DB が `auth.uid()` を設定する）。進行中サイクルはNULL |
+| created_at        | timestamptz | NOT NULL | レコード作成日時                                                                                         |
+| updated_at        | timestamptz | NOT NULL | レコード更新日時（終了記録の追記時に更新）                                                               |
 
 - 主キー: `id`
 - 外部キー: `bowl_id` → `bowls.id`、`start_recorded_by` / `end_recorded_by` → `users.id`
@@ -77,26 +77,28 @@ CREATE UNIQUE INDEX bowl_records_active_cycle_idx
 
 - 終了記録の追記（片付け）は、`end_time IS NULL` を条件にした UPDATE で行う。0件なら、他の人が先に終了した競合として扱う
 - 交換（終了＋次の開始）は、DB 関数 `public.complete_cycle_and_start_next` で1つのトランザクションにまとめる。開始に失敗したときに終了だけが保存されないようにするため
-  - 引数: `p_active_record_id` / `p_end_time` / `p_end_amount_ml` / `p_start_time` / `p_start_amount_ml` / `p_recorded_by`。戻り値は開始した記録
+  - 引数: `p_active_record_id` / `p_end_time` / `p_end_amount_ml` / `p_start_time` / `p_start_amount_ml`（記録者は渡さず、トリガーが `auth.uid()` を設定する）。戻り値は開始した記録
   - `SECURITY INVOKER` のため、呼び出したユーザーの権限と RLS が適用される。書き込むのは `end_*` 列の UPDATE と新しい記録の INSERT だけ
   - 終了しようとした記録がすでに終了済みなら、SQLSTATE `PT409`（HTTP 409）で失敗する
   - 実行権限は `authenticated` のみ
+- **記録者はサーバー側で設定する**: `start_recorded_by` / `end_recorded_by` はトリガー `bowl_records_set_recorded_by` が `auth.uid()` で設定する。クライアントが値を渡しても上書きされるため、別のユーザーの名前では記録できない（`auth.uid()` が NULL の service role などでは、渡された値を使う）。`start_recorded_by` の既定値も `auth.uid()`
 - 開始時に、同じ水皿に進行中の記録がすでにある場合は、部分ユニークインデックス違反（`23505`）になる。これも競合として扱う
 
 ---
 
 ## 4. individual_records（個別記録）
 
-| カラム名    | 型          | NULL     | 説明                                        |
-| ----------- | ----------- | -------- | ------------------------------------------- |
-| id          | uuid        | NOT NULL | 主キー（default: gen_random_uuid()）        |
-| recorded_at | timestamptz | NOT NULL | 飲ませた時刻                                |
-| amount_ml   | integer     | NOT NULL | 量（ml）                                    |
-| recorded_by | uuid        | NOT NULL | 記録したユーザー（`users.id` への外部キー） |
-| created_at  | timestamptz | NOT NULL | レコード作成日時                            |
+| カラム名    | 型          | NULL     | 説明                                                                       |
+| ----------- | ----------- | -------- | -------------------------------------------------------------------------- |
+| id          | uuid        | NOT NULL | 主キー（default: gen_random_uuid()）                                       |
+| recorded_at | timestamptz | NOT NULL | 飲ませた時刻                                                               |
+| amount_ml   | integer     | NOT NULL | 量（ml）                                                                   |
+| recorded_by | uuid        | NOT NULL | 記録したユーザー（`users.id` への外部キー。DB が `auth.uid()` を設定する） |
+| created_at  | timestamptz | NOT NULL | レコード作成日時                                                           |
 
 - 主キー: `id`
 - 外部キー: `recorded_by` → `users.id`
+- `recorded_by` はトリガー `individual_records_set_recorded_by` が `auth.uid()` で設定する（既定値も `auth.uid()`。クライアントが渡した値は上書きされる）
 - CHECK 制約 `individual_records_amount_ml_range`: `amount_ml` は 1〜500
 
 ---

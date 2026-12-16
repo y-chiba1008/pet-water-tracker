@@ -90,7 +90,6 @@ export async function insertStartRecord(input: InsertStartRecordInput): Promise<
       bowl_id: input.bowlId,
       start_time: input.startTime,
       start_amount_ml: input.startAmountMl,
-      start_recorded_by: input.recordedBy,
     })
     .select("*")
     .single();
@@ -110,7 +109,6 @@ export async function updateEndRecord(input: UpdateEndRecordInput): Promise<Bowl
     .update({
       end_time: input.endTime,
       end_amount_ml: input.endAmountMl,
-      end_recorded_by: input.recordedBy,
     })
     .eq("id", input.id)
     // 終了済みの記録を、古い画面から上書きしない
@@ -143,7 +141,6 @@ export async function completeCycleAndStartNext(
     p_end_amount_ml: input.endAmountMl,
     p_start_time: input.startTime,
     p_start_amount_ml: input.startAmountMl,
-    p_recorded_by: input.recordedBy,
   });
 
   if (error) {
