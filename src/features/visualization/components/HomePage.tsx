@@ -6,7 +6,10 @@ import { LineChartView } from "@/features/visualization/components/LineChartView
 import { SummaryCards } from "@/features/visualization/components/SummaryCards";
 import { ViewSwitcher } from "@/features/visualization/components/ViewSwitcher";
 import { isFutureYearMonth, shiftYearMonth } from "@/features/visualization/domain/dailySummary";
-import { useDailySummary } from "@/features/visualization/hooks/useDailySummary";
+import {
+  useDailySummary,
+  useLatestRecordedAt,
+} from "@/features/visualization/hooks/useDailySummary";
 import type { HomeViewMode } from "@/features/visualization/types";
 import { FetchErrorMessage, LoadingMessage } from "@/shared/components/QueryStatusMessage";
 
@@ -24,6 +27,9 @@ export function HomePage() {
     calendarMonth.year,
     calendarMonth.month,
   );
+
+  // 取得に失敗した場合は「前回の記録 —」と表示し、画面全体はエラーにしない
+  const { data: latestRecordedAt } = useLatestRecordedAt();
 
   // 「今日」は集計時点の data.today に統一する（描画時の new Date() とは混ぜない）
   const nextMonth = shiftYearMonth(calendarMonth.year, calendarMonth.month, 1);
@@ -48,9 +54,7 @@ export function HomePage() {
             <SummaryCards
               todayAmountMl={data.todayAmountMl}
               latestRecordedAtLabel={
-                data.latestRecordedAt
-                  ? formatRecordedAtLabel(data.latestRecordedAt, data.today)
-                  : null
+                latestRecordedAt ? formatRecordedAtLabel(latestRecordedAt, data.today) : null
               }
               monthAverageMl={data.monthAverageMl}
               monthRecordedDays={data.monthRecordedDays}
@@ -58,9 +62,7 @@ export function HomePage() {
 
             <ViewSwitcher mode={mode} onChange={setMode} />
 
-            {mode === "calendar" && isPlaceholderData ? (
-              <LoadingMessage />
-            ) : mode === "calendar" ? (
+            {mode === "calendar" ? (
               <CalendarView
                 year={calendarMonth.year}
                 month={calendarMonth.month}
@@ -75,6 +77,7 @@ export function HomePage() {
                 }}
                 onGoToCurrentMonth={() => setCalendarMonth(initialYearMonth(data.today))}
                 today={data.today}
+                isLoading={isPlaceholderData}
               />
             ) : (
               <LineChartView

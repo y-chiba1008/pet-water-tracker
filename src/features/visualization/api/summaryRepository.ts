@@ -52,6 +52,7 @@ export async function fetchLatestRecordedAt(): Promise<string | null> {
       .from("bowl_records")
       .select("end_time")
       .not("end_time", "is", null)
+      .not("end_amount_ml", "is", null)
       .order("end_time", { ascending: false })
       .limit(1),
     supabase

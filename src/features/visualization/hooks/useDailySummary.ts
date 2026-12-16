@@ -20,7 +20,6 @@ export type DailySummaryViewModel = {
   today: Date;
   dailyAmounts: Map<string, number>;
   todayAmountMl: number;
-  latestRecordedAt: string | null;
   monthAverageMl: number | null;
   monthRecordedDays: number;
   chartSeries: { date: string; amountMl: number }[];
@@ -30,7 +29,6 @@ export type DailySummaryViewModel = {
 function buildViewModel(
   records: Awaited<ReturnType<typeof fetchSummaryRecords>>,
   now: Date,
-  latestRecordedAt: string | null,
 ): DailySummaryViewModel {
   const completedBowls = records.bowlRecords.flatMap((record) => {
     if (record.end_time == null || record.end_amount_ml == null) {
@@ -62,7 +60,6 @@ function buildViewModel(
     today: now,
     dailyAmounts,
     todayAmountMl: dailyAmounts.get(toLocalDateKey(now)) ?? 0,
-    latestRecordedAt,
     monthAverageMl: monthStats.averageMl,
     monthRecordedDays: monthStats.recordedDays,
     chartSeries,
@@ -78,16 +75,23 @@ export function useDailySummary(calendarYear: number, calendarMonth: number) {
     queryFn: async () => {
       const now = new Date();
       const fetchRange = getSummaryFetchRange(now, calendarYear, calendarMonth);
-      // 「前回の記録」は取得範囲の外にある記録も対象にするため、最新の記録日時は別に取得する
-      const [records, latestRecordedAt] = await Promise.all([
-        fetchSummaryRecords({
-          fromIso: fetchRange.start.toISOString(),
-          toIso: fetchRange.end.toISOString(),
-        }),
-        fetchLatestRecordedAt(),
-      ]);
-      return buildViewModel(records, now, latestRecordedAt);
+      const records = await fetchSummaryRecords({
+        fromIso: fetchRange.start.toISOString(),
+        toIso: fetchRange.end.toISOString(),
+      });
+      return buildViewModel(records, now);
     },
     placeholderData: keepPreviousData,
+  });
+}
+
+/**
+ * 「前回の記録」用の最新の記録日時。表示月に依存しないので、月ごとの集計とは別のクエリにする。
+ * dailySummaryQueryKey の配下に置くため、記録の変更時に集計と一緒に無効化される
+ */
+export function useLatestRecordedAt() {
+  return useQuery({
+    queryKey: [...dailySummaryQueryKey, "latest-recorded-at"],
+    queryFn: fetchLatestRecordedAt,
   });
 }
