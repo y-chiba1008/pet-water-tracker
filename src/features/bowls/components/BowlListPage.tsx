@@ -9,6 +9,12 @@ import {
   useUpdateBowlName,
 } from "@/features/bowls/hooks/useBowlMutations";
 import { useBowls } from "@/features/bowls/hooks/useBowls";
+import {
+  countInstalledBowls,
+  DEACTIVATE_ACTIVE_BOWL_MESSAGE,
+  DEACTIVATE_FAILED_MESSAGE,
+  isDeactivateRejectedByActiveCycle,
+} from "@/features/bowls/lib/bowlDeactivate";
 import type { BowlFormValues } from "@/features/bowls/lib/bowlFormSchema";
 import type { Bowl } from "@/features/bowls/types";
 import {
@@ -25,7 +31,8 @@ type FormDialogState =
   | { open: true; mode: "create" }
   | { open: true; mode: "edit"; bowl: Bowl };
 
-type DeactivateDialogState = { open: false } | { open: true; bowl: Bowl };
+// 閉じるアニメーション中も内容を保つため、対象の水皿は open と別に保持する
+type DeactivateDialogState = { open: boolean; bowl: Bowl | null };
 
 export function BowlListPage() {
   const { data: bowls = [], isLoading, isError, refetch, isFetching } = useBowls();
@@ -41,7 +48,10 @@ export function BowlListPage() {
   const deactivateBowl = useDeactivateBowl();
 
   const [formDialog, setFormDialog] = useState<FormDialogState>({ open: false });
-  const [deactivateDialog, setDeactivateDialog] = useState<DeactivateDialogState>({ open: false });
+  const [deactivateDialog, setDeactivateDialog] = useState<DeactivateDialogState>({
+    open: false,
+    bowl: null,
+  });
   const [formError, setFormError] = useState<string | null>(null);
   const [deactivateError, setDeactivateError] = useState<string | null>(null);
 
@@ -67,7 +77,11 @@ export function BowlListPage() {
   const listLoading = isLoading || cyclesLoading || latestLoading;
   const listError = isError || cyclesError || latestError;
   const listFetching = isFetching || cyclesFetching || latestFetching;
-  const activeCount = activeCyclesByBowlId.size;
+  // 削除済みの水皿に残ったサイクルは数えず、有効な水皿に紐づくものだけを数える
+  const activeCount = countInstalledBowls(bowls, activeCycles);
+  // 再取得に追従するため、押した時点ではなく描画時に設置中かを求める
+  const deactivateBlocked =
+    deactivateDialog.bowl !== null && activeCyclesByBowlId.has(deactivateDialog.bowl.id);
 
   function resolveCycleDisplay(bowl: Bowl): BowlCycleDisplay {
     const active = activeCyclesByBowlId.get(bowl.id);
@@ -115,7 +129,7 @@ export function BowlListPage() {
   }
 
   async function handleDeactivateConfirm() {
-    if (!deactivateDialog.open) {
+    if (!deactivateDialog.open || deactivateDialog.bowl === null) {
       return;
     }
 
@@ -123,9 +137,14 @@ export function BowlListPage() {
 
     try {
       await deactivateBowl.mutateAsync(deactivateDialog.bowl.id);
-      setDeactivateDialog({ open: false });
-    } catch {
-      setDeactivateError("削除に失敗しました。もう一度お試しください。");
+      setDeactivateDialog((prev) => ({ ...prev, open: false }));
+    } catch (error) {
+      if (isDeactivateRejectedByActiveCycle(error)) {
+        // 画面が古く、すでに設置中だった。サイクルは再取得され、設置中の案内に切り替わる
+        setDeactivateError(DEACTIVATE_ACTIVE_BOWL_MESSAGE);
+        return;
+      }
+      setDeactivateError(DEACTIVATE_FAILED_MESSAGE);
     }
   }
 
@@ -226,12 +245,13 @@ export function BowlListPage() {
 
       <DeactivateBowlDialog
         open={deactivateDialog.open}
-        bowlName={deactivateDialog.open ? deactivateDialog.bowl.name : ""}
+        bowlName={deactivateDialog.bowl?.name ?? ""}
+        blockedByActiveCycle={deactivateBlocked}
         isSubmitting={deactivateBowl.isPending}
         errorMessage={deactivateError}
         onOpenChange={(open) => {
           if (!open) {
-            setDeactivateDialog({ open: false });
+            setDeactivateDialog((prev) => ({ ...prev, open: false }));
             setDeactivateError(null);
           }
         }}
