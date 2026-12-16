@@ -22,6 +22,7 @@ export function ViewSwitcher({ mode, onChange }: ViewSwitcherProps) {
           <button
             key={tab.mode}
             type="button"
+            aria-pressed={isActive}
             onClick={() => onChange(tab.mode)}
             className={cn(
               "flex flex-1 items-center justify-center gap-1.5 rounded-full px-4 py-2 text-sm font-semibold transition-all duration-200",
