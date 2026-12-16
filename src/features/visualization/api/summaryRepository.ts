@@ -1,4 +1,5 @@
 import { supabase } from "@/shared/lib/supabaseClient";
+import { fetchAllPages, PAGE_SIZE } from "@/shared/lib/fetchAllPages";
 import { findLatestRecordedAt } from "@/features/visualization/domain/dailySummary";
 import type { BowlRecordRow, IndividualRecordRow } from "@/features/visualization/types";
 
@@ -7,59 +8,37 @@ export type SummaryRecords = {
   individualRecords: IndividualRecordRow[];
 };
 
-/** 1回の取得件数。PostgREST の max_rows（supabase/config.toml）以下にする。 */
-const PAGE_SIZE = 1000;
-
-/**
- * 件数上限（max_rows）を超えても欠けないように、ページを順に取得して全件を返す。
- * ページ間で並びがずれないよう、取得側で一意な列（id）の昇順に並べること。
- */
-async function fetchAllPages<T>(
-  fetchPage: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: Error | null }>,
-): Promise<T[]> {
-  const all: T[] = [];
-  for (let from = 0; ; from += PAGE_SIZE) {
-    const { data, error } = await fetchPage(from, from + PAGE_SIZE - 1);
-    if (error) {
-      throw error;
-    }
-    const page = data ?? [];
-    all.push(...page);
-    if (page.length < PAGE_SIZE) {
-      return all;
-    }
-  }
-}
-
 /**
  * 指定期間の完了済み水皿記録と個別記録を取得する。
  * 水皿は end_time、個別は recorded_at で期間フィルタする。
- * 件数が多くても欠けないよう、ページングして全件を取得する。
+ * 件数上限（max_rows）で欠けないよう、id のキーセット方式で全件を取得する。
  */
 export async function fetchSummaryRecords(range: {
   fromIso: string;
   toIso: string;
 }): Promise<SummaryRecords> {
   const [bowlRecords, individualRecords] = await Promise.all([
-    fetchAllPages<BowlRecordRow>((from, to) =>
-      supabase
+    fetchAllPages<BowlRecordRow>((afterId) => {
+      const query = supabase
         .from("bowl_records")
         .select("*")
         .not("end_time", "is", null)
         .gte("end_time", range.fromIso)
-        .lte("end_time", range.toIso)
+        .lte("end_time", range.toIso);
+      return (afterId ? query.gt("id", afterId) : query)
         .order("id", { ascending: true })
-        .range(from, to),
-    ),
-    fetchAllPages<IndividualRecordRow>((from, to) =>
-      supabase
+        .limit(PAGE_SIZE);
+    }),
+    fetchAllPages<IndividualRecordRow>((afterId) => {
+      const query = supabase
         .from("individual_records")
         .select("*")
         .gte("recorded_at", range.fromIso)
-        .lte("recorded_at", range.toIso)
+        .lte("recorded_at", range.toIso);
+      return (afterId ? query.gt("id", afterId) : query)
         .order("id", { ascending: true })
-        .range(from, to),
-    ),
+        .limit(PAGE_SIZE);
+    }),
   ]);
 
   return { bowlRecords, individualRecords };
