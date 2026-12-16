@@ -95,7 +95,15 @@ Repository secrets ではなく Environment secrets に置くこと。Environmen
 ### 2.5 Emailプロバイダの無効化（推奨）
 
 - Google SSOのみを使う設計のため、Authentication → Providers → Email を無効化しておく
-- `config.toml`では`[auth.email] enable_signup = true`となっており、トップレベルの`enable_signup = false`と矛盾した設定になっている（実害はないが紛らわしいので、本番ではEmailプロバイダごと切ってしまうのが安全）
+- ローカルの`config.toml`では、E2Eテストがパスワードログインを使うため`[auth.email] enable_signup = true`（Supabase CLIではEmailプロバイダの有効/無効に対応する）のままにしている。新規登録の禁止はトップレベルの`enable_signup = false`で行う
+- 本番は、新規登録が止まっていても、Emailプロバイダが有効なら登録済みのメールアドレスにマジックリンクやOTPでログインできてしまうため、Emailプロバイダごと切る
+
+確認手順（本番ダッシュボード。確認のみで、変更は必要なときだけ行う）:
+
+1. Supabaseダッシュボード → Authentication → Sign In / Providers を開く
+2. Email が **Disabled** になっていることを確認する。有効なら、Email を開いて Enable Email provider をオフにして保存する
+
+ダッシュボードで Email が Disabled と確認できれば足りる（本番のユーザーはGoogle SSO前提でパスワード未設定のため、ログイン操作での確認は無効化の証明にならない）。
 
 ### 2.6 ユーザー2名を手動作成
 
@@ -158,12 +166,12 @@ Renderが発行する本番URL（独自ドメインを使う場合はそちら�
 
 `config.toml`は`supabase config push`を使わない限り、ローカル環境（`supabase start`）にのみ適用される。本番（リモートプロジェクト）は別途ダッシュボードで手動設定が必要。
 
-| config.tomlの設定                                       | 本番での対応                                                                                                                  |
-| ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `auth.site_url` / `auth.additional_redirect_urls`       | ダッシュボードのURL Configurationで本番URLを設定（上記4章）                                                                   |
-| `auth.external.google.client_id/secret`（env参照）      | ダッシュボードのProviders → Googleに本番用の値を直接入力                                                                      |
-| `auth.enable_signup = false`                            | ダッシュボードのAuthentication → Settingsで同様にオフ                                                                         |
-| `auth.email.enable_signup = true`（トップレベルと矛盾） | 本番ではEmailプロバイダ自体を無効化（推奨）                                                                                   |
-| （config.toml側に対応項目なし）                         | Leaked Password Protection（今回はスルー）                                                                                    |
-| （config.toml側に対応項目なし）                         | ユーザー2名の手動作成                                                                                                         |
-| DBスキーマ・RLSポリシー・`is_authorized`関数            | `supabase db push`で反映されるため、ダッシュボードでの個別設定は不要（`main`へのマージ時に`DB Deploy`ワークフローが自動実行） |
+| config.tomlの設定                                    | 本番での対応                                                                                                                  |
+| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `auth.site_url` / `auth.additional_redirect_urls`    | ダッシュボードのURL Configurationで本番URLを設定（上記4章）                                                                   |
+| `auth.external.google.client_id/secret`（env参照）   | ダッシュボードのProviders → Googleに本番用の値を直接入力                                                                      |
+| `auth.enable_signup = false`                         | ダッシュボードのAuthentication → Settingsで同様にオフ                                                                         |
+| `auth.email.enable_signup = true`（Emailプロバイダ） | 本番ではEmailプロバイダ自体を無効化（推奨。2.5の確認手順）                                                                    |
+| （config.toml側に対応項目なし）                      | Leaked Password Protection（今回はスルー）                                                                                    |
+| （config.toml側に対応項目なし）                      | ユーザー2名の手動作成                                                                                                         |
+| DBスキーマ・RLSポリシー・`is_authorized`関数         | `supabase db push`で反映されるため、ダッシュボードでの個別設定は不要（`main`へのマージ時に`DB Deploy`ワークフローが自動実行） |

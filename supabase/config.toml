@@ -223,10 +223,12 @@ web3 = 30
 # secret = ""
 
 [auth.email]
-# Allow/disallow new user signups via email to your project.
+# Supabase CLI では、この enable_signup は「Email プロバイダの有効/無効」に対応する
+# （false にすると signInWithPassword なども「Email logins are disabled」で失敗する）。
+# ローカルは E2E のパスワードログインに使うため true のまま残す。
+# 新規登録の禁止は、上のトップレベルの `enable_signup = false` で行っている。
+# 本番ではダッシュボードで Email プロバイダを無効にする（docs/deploy-guide.md の 2.5）。
 enable_signup = true
-# If enabled, a user will be required to confirm any email change on both the old, and new email
-# addresses. If disabled, only the new email is required to confirm.
 double_confirm_changes = true
 # If enabled, users need to confirm their email address before signing in.
 enable_confirmations = false
