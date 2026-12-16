@@ -29,6 +29,7 @@ export function BowlSelector({
             <button
               key={bowl.id}
               type="button"
+              aria-pressed={selected}
               onClick={() => onSelect(bowl.id)}
               className={cn(
                 "relative w-[140px] shrink-0 overflow-hidden rounded-xl bg-white p-3 text-left transition-all active:scale-[0.98]",

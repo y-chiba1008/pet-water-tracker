@@ -18,6 +18,7 @@ import type { BowlFormState, BowlRecord } from "@/features/bowl-records/types";
 import { AmountField } from "@/shared/components/AmountField";
 import { DateTimeField } from "@/shared/components/DateTimeField";
 import { RecordSubmitButton } from "@/shared/components/RecordSubmitButton";
+import { useNow } from "@/shared/hooks/useNow";
 import { formatClockTime, formatElapsedLabel, toDateTimeLocalValue } from "@/shared/lib/dateTime";
 import { setAmountValueAs } from "@/shared/lib/setAmountValueAs";
 import { cn } from "@/lib/utils";
@@ -311,6 +312,8 @@ type StatusBannerProps =
   | { mode: "active"; startTime: string; startAmountMl: number };
 
 function StatusBanner(props: StatusBannerProps) {
+  const now = useNow();
+
   if (props.mode === "waiting") {
     return (
       <div className="flex items-center justify-between rounded-xl bg-[#F5EFEB] p-4">
@@ -359,7 +362,7 @@ function StatusBanner(props: StatusBannerProps) {
       <div className="shrink-0 border-l border-[#E7DFD8] pl-3 text-right">
         <span className="block text-xs text-[#78716C]">経過</span>
         <p className="text-xs font-semibold text-[#292524]">
-          {formatElapsedLabel(props.startTime)}
+          {formatElapsedLabel(props.startTime, now)}
         </p>
       </div>
     </div>
