@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # splinter（DB lint）を実行して結果を判定する。
-# ※ supabase-cli のバンドル版は古いため、最新版を GitHub から直接取得して実行している
+# ※ supabase-cli のバンドル版は古いため、GitHub の splinter リポジトリから、コミット SHA を固定して SQL を取得して実行している
 #
 # 失敗とみなす条件:
 #   - レベルが WARN / ERROR の指摘（カテゴリ問わず）
@@ -17,7 +17,10 @@ DB_URL="$(supabase status -o env | grep '^DB_URL=' | cut -d= -f2- | tr -d '"')"
 # -A -t -q でヘッダ・行数フッタ・コマンドタグを抑止し、タブ区切りの結果行だけを得る
 # 列: name, title, level, facing, categories, description, detail, remediation, metadata, cache_key
 # curl の失敗と SQL の実行エラーを検査の通過にしないよう、--fail と ON_ERROR_STOP を付ける（pipefail で全体が失敗する）
-rows="$(curl -fsSL "$SPLINTER_URL" | psql "$DB_URL" -v ON_ERROR_STOP=1 -A -F $'\t' -t -q)"
+if ! rows="$(curl -fsSL "$SPLINTER_URL" | psql "$DB_URL" -v ON_ERROR_STOP=1 -A -F $'\t' -t -q)"; then
+  echo "::error::splinter の取得または実行に失敗しました（${SPLINTER_URL}）" >&2
+  exit 1
+fi
 
 if [ -z "$rows" ]; then
   echo "splinter: 指摘なし"
