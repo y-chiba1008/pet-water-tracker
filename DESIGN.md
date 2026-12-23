@@ -132,7 +132,7 @@ Hydration recording is fundamentally mobile-first, intended to be operated with 
 
 - **All widths:** Single-column stack with `1rem` (16px) side padding. Only the two summary cards on the home screen sit side by side. The header (64px) and the 4-item bottom navigation (64px) are fixed.
 - **Mobile (< 640px):** The bowl form dialog opens as a sheet fixed to the bottom edge.
-- **Tablet & Desktop (≥ 640px):** The bowl form dialog moves to the center of the screen. The rest of the layout stays the same.
+- **Tablet & Desktop (≥ 640px):** The bowl form dialog moves to the center of the screen. The delete confirmation dialog widens from `max-w-xs` to `max-w-sm`, and its icon and text change from centered to left-aligned. The login heading grows from 22px to 28px. Other layouts stay the same.
 
 ## Elevation & Depth
 
@@ -157,7 +157,7 @@ The design system uses clearly rounded corners for a soft, approachable feel. Th
 
 - **Calendar Cells, Status Rows in Cards:** `rounded-lg` (10px)
 - **Cards, Inputs, Panels, Bowl Selector Items, Account Menu:** `rounded-xl` (14px)
-- **Dialogs, Bottom Sheets:** `rounded-2xl` (18px; top corners only for the mobile sheet)
+- **Dialogs, Bottom Sheets:** `rounded-2xl` (18px). The mobile sheet uses it for the top corners; its bottom corners are `rounded-xl` (14px).
 - **Buttons, Status Pills, Preset Chips, Segmented Controls:** `rounded-full`
 
 ### Border Treatment
