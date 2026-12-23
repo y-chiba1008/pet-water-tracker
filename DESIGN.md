@@ -1,79 +1,62 @@
 ---
 name: Warm Watercare
 colors:
-  surface: "#f6faff"
-  surface-dim: "#d6dae0"
-  surface-bright: "#f6faff"
-  surface-container-lowest: "#ffffff"
-  surface-container-low: "#f0f4fa"
-  surface-container: "#eaeef4"
-  surface-container-high: "#e4e8ee"
-  surface-container-highest: "#dee3e9"
-  on-surface: "#171c20"
-  on-surface-variant: "#3e4850"
-  inverse-surface: "#2c3135"
-  inverse-on-surface: "#edf1f7"
-  outline: "#6e7881"
-  outline-variant: "#bec8d2"
-  surface-tint: "#006591"
-  primary: "#006591"
-  on-primary: "#ffffff"
-  primary-container: "#0ea5e9"
-  on-primary-container: "#003751"
-  inverse-primary: "#89ceff"
-  secondary: "#9d4300"
-  on-secondary: "#ffffff"
-  secondary-container: "#fd761a"
-  on-secondary-container: "#5c2400"
-  tertiary: "#8a5100"
-  on-tertiary: "#ffffff"
-  tertiary-container: "#de8712"
-  on-tertiary-container: "#4d2b00"
-  error: "#ba1a1a"
-  on-error: "#ffffff"
-  error-container: "#ffdad6"
-  on-error-container: "#93000a"
-  primary-fixed: "#c9e6ff"
-  primary-fixed-dim: "#89ceff"
-  on-primary-fixed: "#001e2f"
-  on-primary-fixed-variant: "#004c6e"
-  secondary-fixed: "#ffdbca"
-  secondary-fixed-dim: "#ffb690"
-  on-secondary-fixed: "#341100"
-  on-secondary-fixed-variant: "#783200"
-  tertiary-fixed: "#ffdcbd"
-  tertiary-fixed-dim: "#ffb86e"
-  on-tertiary-fixed: "#2c1600"
-  on-tertiary-fixed-variant: "#693c00"
-  background: "#f6faff"
-  on-background: "#171c20"
-  surface-variant: "#dee3e9"
+  canvas: "#FAF7F2"
+  surface: "#FFFFFF"
+  surface-chrome: "#fff8f5"
+  surface-subtle: "#F5EFEB"
+  surface-subtle-hover: "#eae1da"
+  surface-cell: "#fcf2eb"
+  border: "#E7DFD8"
+  text: "#292524"
+  text-muted: "#78716C"
+  text-faint: "#A8A29E"
+  primary: "#0EA5E9"
+  primary-hover: "#0284C7"
+  primary-deep: "#006591"
+  primary-soft: "#E0F2FE"
+  on-primary: "#FFFFFF"
+  accent-cyan: "#38BDF8"
+  accent-terracotta: "#EA580C"
+  preset: "#eaeef4"
+  preset-hover: "#e4e8ee"
+  warning: "#F59E0B"
+  warning-soft: "#FEF3C7"
+  danger: "#ba1a1a"
+  danger-hover: "#93000a"
+  danger-soft: "#ffdad6"
 typography:
-  display-lg:
-    fontFamily: Plus Jakarta Sans
-    fontSize: 36px
+  amount-input:
+    fontFamily: Geist Variable
+    fontSize: 32px
     fontWeight: "700"
-    lineHeight: 44px
-    letterSpacing: -0.02em
-  body-lg:
-    fontFamily: Inter
+    lineHeight: 38px
+  stat:
+    fontFamily: Geist Variable
+    fontSize: 28px
+    fontWeight: "700"
+    lineHeight: 36px
+  heading:
+    fontFamily: Geist Variable
     fontSize: 16px
-    fontWeight: "400"
+    fontWeight: "600"
     lineHeight: 24px
+  body:
+    fontFamily: Geist Variable
+    fontSize: 14px
+    fontWeight: "400"
+    lineHeight: 20px
+  caption:
+    fontFamily: Geist Variable
+    fontSize: 11px
+    fontWeight: "500"
+    lineHeight: 14px
 rounded:
-  sm: 0.125rem
-  DEFAULT: 0.25rem
-  md: 0.375rem
-  lg: 0.5rem
-  xl: 0.75rem
+  lg: 0.625rem
+  xl: 0.875rem
+  2xl: 1.125rem
   full: 9999px
 spacing:
-  gutter: 1rem
-  gutter-md: 1.5rem
-  gutter-lg: 2rem
-  margin: 1rem
-  margin-md: 1.5rem
-  margin-lg: 2.5rem
   space-xs: 0.25rem
   space-sm: 0.5rem
   space-md: 1rem
@@ -90,7 +73,7 @@ This design system is crafted for a focused feline hydration tracking applicatio
 
 - **Caring & Attentive:** Soothing, gentle, and non-intrusive. It turns repetitive daily recording (measuring bowl volume, logging direct syringe drinks) into a calm, reassuring routine.
 - **Trustworthy & Accurate:** Numbers, millilitre scales, timestamps, and trend lines are presented with rigorous precision and zero visual ambiguity.
-- **Domestic & Organic:** Soft cream backgrounds, warm biscuit card containers, and quiet terracotta accents echo natural ceramics, wooden floorboards, and sunlit living spaces.
+- **Domestic & Organic:** Soft cream backgrounds, white cards with warm beige panels, and quiet terracotta accents echo natural ceramics, wooden floorboards, and sunlit living spaces.
 
 ### Design Movement
 
@@ -102,30 +85,39 @@ The palette balances hydration clarity (crisp sky & cyan water tones) against do
 
 ### Color Logic
 
-- **Primary (`#0EA5E9` / Hydration Blue):** The core active brand color representing pure water. Applied to primary actionable buttons, active navigation states, selected dates, and the trend line on graphs.
-- **Secondary (`#F97316` / Warm Terracotta):** Represents the cat and pet-care dimension. Used strategically for contextual highlights, cat profile accents, bowl status alerts, and tactile interactive pills.
-- **Tertiary (`#38BDF8` / Calming Cyan):** Supplementary water shimmer, applied to progress indicators, graph fill gradients, and water volume badges.
-- **Neutral (`#78716C` / Warm Stone):** A stone-gray with a distinct warm undertone, replacing sterile cool grays to keep typography legible, soft, and easy on the eyes during late-night or early-morning bowl checks.
+- **Primary (`#0EA5E9` / Hydration Blue):** Primary action buttons, today's date and amount in the calendar, and the today summary card. Hover state is `#0284C7`.
+- **Primary Hover / Water Text (`#0284C7`):** Also used for water-related text and icons on light backgrounds: the "設置中" status, field icons, text links, and the trend line on the graph.
+- **Primary Deep (`#006591`):** The active bottom navigation item, icons in the bowl management screens, and the avatar fallback.
+- **Primary Soft (`#E0F2FE`):** Backgrounds for water badges, icon circles, and the intake preview.
+- **Calming Cyan (`#38BDF8`):** The graph gradient, legend dot, and the pulse of the active status dot.
+- **Warm Terracotta (`#EA580C`):** A small accent only: the remaining-amount icon, the monthly average icon, Sundays, and the required mark in the bowl name field.
+- **Neutral (`#292524` / `#78716C` / `#A8A29E`):** Main text, secondary text, and faint text (placeholders, disabled controls, unrecorded days).
+- **Danger (`#ba1a1a`):** Destructive buttons, logout, and required marks. Hover state is `#93000a`, soft background is `#ffdad6`. Error text uses the shadcn `text-destructive` token.
+- **Warning (`#F59E0B` on `#FEF3C7`):** The intake preview while the entered amount is abnormal.
+
+These colors are written as Tailwind arbitrary values (e.g., `bg-[#0EA5E9]`). The shadcn theme variables in `src/index.css` remain the default grayscale, so `bg-primary` is not Hydration Blue.
 
 ### Background & Surface Hierarchy
 
-- **Canvas (`#FAF7F2`):** A soft, warm ivory tone evoking unbleached paper or warm linen.
-- **Surface Card (`#FFFFFF`):** Crisp pure white containers floating gracefully over the ivory canvas.
-- **Surface Subtle (`#F5EFEB`):** Soft beige tinted container for secondary modules, input backgrounds, or disabled states.
-- **Border Gentle (`#E7DFD8`):** Low-contrast outline separating data tiles without visual noise.
+- **Canvas (`#FAF7F2`):** The page background inside the app shell.
+- **Chrome (`#fff8f5`):** The header (80% opacity with blur), bottom navigation, account menu, and the login page background.
+- **Surface Card (`#FFFFFF`):** Containers on the canvas.
+- **Surface Subtle (`#F5EFEB`):** Input backgrounds, neutral badges, cancel buttons, and panels inside cards. Hover state is `#eae1da`.
+- **Calendar Cell (`#fcf2eb`):** The background of day cells.
+- **Border Gentle (`#E7DFD8`):** The few places that need a line, such as dividers, graph grid lines, and outlined buttons.
 
 ## Typography
 
-The type system blends the organic, friendly curves of **Plus Jakarta Sans** for headlines, stat callouts, and interactive controls with the clean, neutral legibility of **Inter** for descriptions, timestamps, and input values.
+All text, including headings and numbers, uses **Geist Variable** (`--font-sans` in `src/index.css`; `--font-heading` points to the same font). Hierarchy comes from size and weight, not from a second typeface.
 
 ### Japanese & Cross-Platform Pairing
 
-In CSS implementations, fallbacks are defined to seamlessly integrate with Japanese typography:
-`font-family: 'Plus Jakarta Sans', 'Inter', 'Hiragino Sans', 'Noto Sans JP', sans-serif;`
+Japanese glyphs fall back to the platform's sans-serif font:
+`font-family: "Geist Variable", sans-serif;`
 
 ### Numeric & Measurement Typography
 
-Numeric values (water volume in `ml`, hours, and dates) are emphasized using tabular numbers (`font-variant-numeric: tabular-nums`) in Plus Jakarta Sans SemiBold or Bold. This guarantees that numbers within calendar grids, input stepper steppers, and time counters align vertically without jitter.
+Daily totals, the monthly average, calendar amounts, and the intake preview use tabular numbers (`tabular-nums`) in semibold or bold, so that digits align without jitter.
 
 ## Layout & Spacing
 
@@ -133,13 +125,14 @@ Hydration recording is fundamentally mobile-first, intended to be operated with 
 
 ### Layout Philosophy
 
-- **Container Constrained:** Because this is an intimate 2-user shared household tool, dashboards and forms do not stretch into endless wide horizontal bands. The core application wrapper is clamped to a centered max-width of `640px` for recording flows and `960px` for the calendar/graph analytical dashboard.
+- **Container Constrained:** Because this is an intimate 2-user shared household tool, dashboards and forms do not stretch into endless wide horizontal bands. The header, content, and bottom navigation of every screen are centered with a max-width of `768px` (`max-w-screen-md`). The login page is limited to `390px`.
 - **Rhythm & Grid:** Built on an 8px base rhythm (`space-xs` = 4px, `space-sm` = 8px, `space-md` = 16px, `space-lg` = 24px, `space-xl` = 32px, `space-2xl` = 48px).
 
 ### Responsive Adaptation
 
-- **Mobile (< 640px):** Single-column stack. Outer margins are `1rem` (16px), allowing maximum usable real estate for full-width numeric input pads, large tap targets, and vertical bowl status cards. Sticky bottom actions provide thumb-accessible submission.
-- **Tablet & Desktop (≥ 640px):** Layout centers with `1.5rem` to `2.5rem` safe margin. Form fields for cycle operations (Start vs. End time & volume) align into balanced 2-column comparison panels.
+- **All widths:** Single-column stack with `1rem` (16px) side padding. Only the two summary cards on the home screen sit side by side. The header (64px) and the 4-item bottom navigation (64px) are fixed.
+- **Mobile (< 640px):** The bowl form dialog opens as a sheet fixed to the bottom edge.
+- **Tablet & Desktop (≥ 640px):** The bowl form dialog moves to the center of the screen. The rest of the layout stays the same.
 
 ## Elevation & Depth
 
@@ -148,65 +141,71 @@ Visual hierarchy uses **tonal layering** reinforced by **gentle warm ambient dif
 ### Surface Tiers
 
 1. **Background Layer (Level 0):** Canvas background (`#FAF7F2`).
-2. **Resting Container Layer (Level 1):** Main content cards, calendar day grids, and water bowl monitoring widgets (`#FFFFFF` with border `1px solid #E7DFD8` and subtle shadow `0 2px 8px -2px rgba(120, 113, 108, 0.06)`).
-3. **Floating & Hover Layer (Level 2):** Elevated cards, dropdown popovers, active calendar cell highlights (`#FFFFFF` with shadow `0 8px 20px -4px rgba(120, 113, 108, 0.12)`).
-4. **Modal / Action Sheet Layer (Level 3):** Bottom recording sheets on mobile and confirmation dialogs (`#FFFFFF` with shadow `0 16px 36px -6px rgba(41, 37, 36, 0.16)`).
+2. **Resting Container Layer (Level 1):** Main content cards (`#FFFFFF`, no border, shadow `0 2px 8px -2px rgba(120, 113, 108, 0.06)`).
+3. **Floating Layer (Level 2):** The account menu (`#fff8f5` with shadow `0 8px 24px rgba(120, 113, 108, 0.16)`) and the graph tooltip (`#FFFFFF` with shadow `0 8px 20px -4px rgba(120, 113, 108, 0.12)`).
+4. **Modal / Action Sheet Layer (Level 3):** The bowl form and confirmation dialogs (`#FFFFFF` with shadow `0 16px 36px -6px rgba(41, 37, 36, 0.16)`).
 
 ### Atmospheric Glow
 
-Interactive water elements (primary action buttons and active cycle indicators) utilize a very subtle tinted halo: `box-shadow: 0 4px 14px 0 rgba(14, 165, 233, 0.25)`.
+Primary action buttons utilize a very subtle tinted halo: `box-shadow: 0 4px 14px 0 rgba(14, 165, 233, 0.25)`.
 
 ## Shapes
 
-The design system embraces a **Soft (Level 1)** geometry to reinforce clean, refined edges while maintaining tactile approachability.
+The design system uses clearly rounded corners for a soft, approachable feel. The radii come from `--radius: 0.625rem` in `src/index.css`, so they differ from the Tailwind defaults.
 
 ### Corner Radii Guidelines
 
-- **Base Components (Inputs, Small Badges, Chips):** `0.25rem` (4px)
-- **Cards, Bowl Panels, Table Modules:** `0.5rem` (8px)
-- **Modal Sheets, Alert Banners:** `0.75rem` (12px)
-- **Buttons, Status Pills, Segmented Controls:** Fully pill-shaped (`9999px`) to create an inviting, human-friendly feel.
+- **Calendar Cells, Status Rows in Cards:** `rounded-lg` (10px)
+- **Cards, Inputs, Panels, Bowl Selector Items, Account Menu:** `rounded-xl` (14px)
+- **Dialogs, Bottom Sheets:** `rounded-2xl` (18px; top corners only for the mobile sheet)
+- **Buttons, Status Pills, Preset Chips, Segmented Controls:** `rounded-full`
 
 ### Border Treatment
 
-Subtle border thickness is fixed at `1px solid #E7DFD8` on white cards. Never use hard borders or stark black outlines.
+Cards and inputs have no border; separate them with background color and shadow. Where a line is needed (dividers, outlined buttons, the login card), use a 1px line in `#E7DFD8`, or `#F5EFEB` for a divider inside a form. The selected bowl uses `#0EA5E9` at 20% opacity. Never use hard borders or stark black outlines.
 
 ## Components
 
 ### 1. Buttons
 
-- **Primary Action (Hydration Water Action):** Pill-shaped (`rounded-full`), background `#0EA5E9`, text `#FFFFFF`, font `Plus Jakarta Sans SemiBold`. Hover state `#0284C7` with `box-shadow: 0 4px 14px rgba(14, 165, 233, 0.25)`. Height: 48px on mobile for effortless single-hand tap accuracy.
-- **Secondary (Terracotta/Warm Action):** Pill-shaped, background `#FFEDD5`, text `#EA580C`, border `1px solid #FED7AA`. Ideal for supplemental recording, editing bowl definitions, or secondary actions.
-- **Subtle / Ghost:** Transparent background, text `#78716C`, hover background `#F5EFEB`. Used for navigation toggles and date steppers.
+- **Primary Action:** Pill-shaped (`rounded-full`), background `#0EA5E9`, white semibold text, shadow `0 4px 14px rgba(14, 165, 233, 0.25)`, hover background `#0284C7`. Height is 48px; the "水皿を追加" button in the list header is 40px.
+- **Cancel / Neutral Action:** Pill-shaped, 48px high, background `#F5EFEB`, semibold text `#78716C`, hover background `#eae1da`. The "再読み込み" button adds a `#E7DFD8` border.
+- **Destructive Confirmation:** Pill-shaped, 48px high, background `#ba1a1a`, white semibold text, hover background `#93000a`.
+- **Subtle / Ghost:** Transparent background, text `#78716C`, hover background `#F5EFEB`. Used for month steppers and icon buttons. The delete icon button turns `#ba1a1a` on a light `#ffdad6` background on hover.
+- **Google Login:** Pill-shaped, 56px high, white background, border `#E7DFD8`, text `#292524`.
 
 ### 2. Form Inputs & Number Fields
 
 - Built specifically for quick entry of water amounts (`ml`) and times.
-- Background `#FFFFFF` (or `#F5EFEB` when nested inside white cards), border `1.5px solid #E7DFD8`, text color `#292524`.
-- Focused state: Border transitions to `#0EA5E9` accompanied by a `0 0 0 3px rgba(14, 165, 233, 0.15)` focus ring.
-- Numeric inputs feature integrated `ml` unit suffix labels fixed at the right side in `Plus Jakarta Sans SemiBold #78716C`.
+- Background `#F5EFEB`, no border, `rounded-xl`, text color `#292524`.
+- Amount fields show a centered 32px bold number with an `ml` suffix fixed at the right side in semibold `#78716C`. On focus, the background turns white with `shadow-md`.
+- The bowl name field turns white on focus with a 3px ring in `#0EA5E9` at 40% opacity.
+- Amount fields have preset chips below them (`#eaeef4`, hover `#e4e8ee`, semibold 12px text).
+- Date-time fields have a "現在時刻にする" text link in `#0284C7` next to the label.
 
 ### 3. Cycle Status Cards (Water Bowl Status)
 
-- Specialized card for each bowl. Displays bowl name (e.g., "リビング陶器皿", "寝室自動給水器").
-- **When Active Cycle In Progress:** Features an ocean water badge (`bg: #E0F2FE`, `text: #0284C7`) indicating "給水中 (In Cycle)" with elapsed duration and start volume.
-- **When Completed / Awaiting Start:** Features a neutral warm badge (`bg: #F5EFEB`, `text: #78716C`) indicating "空・交換待ち".
-- Includes dynamic calculation previews: showing `開始容量 − 終了容量 ＝ [X] ml` in real-time as users type.
+- **設置中 (active cycle):** Badge with background `#E0F2FE` and text `#0284C7`.
+- **待機中 (no active cycle):** Badge with background `#F5EFEB` and text `#78716C`. On a `#F5EFEB` panel, the badge background is white.
+- **Bowl selector (record screen):** Horizontally scrolling 140px cards with the bowl name, status badge, and the start time and amount. Unselected cards are 60% opaque.
+- **Status panel (record form):** A `#F5EFEB` panel at the top of the form. While a cycle is active, it shows the start time, start amount, and elapsed time.
+- **Bowl list (management screen):** One card per bowl with edit and delete icon buttons and a status row. The dot in the status row pulses while the bowl is active.
+- **Intake preview:** Shown once a remaining amount is entered: the calculation (`{start}ml − {end}ml`) and the resulting amount in 24px bold `#0284C7` on `#E0F2FE`, updated as the user types.
 
-### 4. Alert & Anomaly Banner
+### 4. Validation Errors
 
-- For handling cycle validation errors (such as `終了容量 > 開始容量`):
-- Background `#FEF3C7`, border `1px solid #FDE68A`, text `#92400E`. Rounded `0.5rem` with an amber warning icon and friendly explanatory copy suggesting a typo check or accidental refill.
+- Show input errors (such as `終了容量 > 開始容量` or an inconsistent time) as small red text (`text-destructive`) directly below the field, not as a separate banner.
+- While the entered amount is abnormal, the intake preview box switches to background `#FEF3C7` with the value in `#F59E0B`.
 
 ### 5. Hydration Calendar Cell
 
-- Clean square or rounded-rect aspect ratio.
-- Top: Small day number (`font-size: 12px`, `#78716C`).
-- Center: Hydration metric display (e.g., `185 ml`). If 0 or unrecorded, a quiet dash `—` in `#A8A29E`.
-- Today's date is indicated by an inner subtle ring of `#0EA5E9`.
+- Fixed height of 56px, `rounded-lg`, background `#fcf2eb`. Days outside the month are 35% opaque.
+- Top: Small day number (12px). Weekdays are `#78716C`, Sundays `#EA580C`, and Saturdays `#0284C7`.
+- Center: Amount in 11px semibold (e.g., `185ml`). Unrecorded days show a quiet dash `—` in `#A8A29E`.
+- Today: Background `#E0F2FE` at 70% opacity, with the number and amount in bold `#0EA5E9` and a small dot at the top right.
 
 ### 6. View Switcher (Segmented Control)
 
-- Switches between "カレンダー (Calendar)" and "グラフ (Line Chart)".
-- Pill container (`bg: #F5EFEB`, padding `4px`).
-- Active item slides as an elevated white pill (`bg: #FFFFFF`, shadow `0 2px 6px rgba(0,0,0,0.06)`, text `#292524`, font `Plus Jakarta Sans SemiBold`).
+- Switches between "カレンダー" and "折れ線グラフ", each with an icon.
+- Pill container (`#F5EFEB`, padding `4px`, inner shadow).
+- The active item is a white pill (shadow `0 2px 6px rgba(0, 0, 0, 0.06)`, text `#292524`); the inactive item has text `#78716C`. Both are semibold 14px.
