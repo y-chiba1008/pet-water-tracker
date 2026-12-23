@@ -28,8 +28,8 @@ export default defineConfig({
     globals: true,
     environment: "node",
     setupFiles: ["./src/test/setup.ts"],
-    // StrykerJS の作業ディレクトリ（中にテストのコピーがある）を対象から外す
-    exclude: [...configDefaults.exclude, ".stryker-tmp/**"],
+    // StrykerJS の作業ディレクトリと Claude Code の作業ツリー（中にテストのコピーがある）を対象から外す
+    exclude: [...configDefaults.exclude, ".stryker-tmp/**", ".claude/worktrees/**"],
     coverage: {
       provider: "v8",
       include: ["src/features/**/domain/**", "src/features/**/lib/**", "src/shared/lib/**"],
