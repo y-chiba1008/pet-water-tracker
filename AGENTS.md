@@ -63,7 +63,7 @@ export function isAbnormal(start: number, end: number): boolean;
 
 ### カスタムHook + TanStack Query（状態管理）
 
-- コンポーネントからは `useActiveCycles()` / `useDailySummary(date)` のようなhookを呼ぶ
+- コンポーネントからは `useActiveCycles()` / `useDailySummary(calendarYear, calendarMonth)` のようなhookを呼ぶ
 - キャッシュ・ローディング・再検証は TanStack Query に委譲する
 
 ### 判別可能なUnion型でフォーム状態をモデリング
@@ -84,6 +84,7 @@ src/features/<feature-name>/
   ├── hooks/
   ├── api/          # Supabase クエリ（Repository）
   ├── domain/       # 純粋関数（bowl-records / visualization のみ）
+  ├── lib/          # Zod スキーマ、エラー判定など
   └── types.ts
 ```
 
@@ -94,8 +95,8 @@ src/features/<feature-name>/
 ```
 src/
 ├── app/
-│   ├── App.tsx                        # ルーティング定義
-│   ├── routes.tsx
+│   ├── App.tsx                        # ルートコンポーネント（AppRoutes を描画）
+│   ├── routes.tsx                     # ルーティング定義
 │   └── providers/
 │       ├── AuthProvider.tsx           # Supabase Authセッション管理
 │       └── QueryProvider.tsx          # TanStack Query設定
@@ -114,6 +115,9 @@ src/
 │       │   └── dailySummary.ts        # 純粋関数での集計ロジック
 │       └── api/
 │           └── summaryRepository.ts   # bowl_records + individual_records から集計
+│
+├── components/ui/                     # shadcn/ui のコンポーネント
+├── lib/utils.ts                       # cn()
 │
 ├── shared/
 │   ├── components/
@@ -170,6 +174,13 @@ create or replace function private.is_authorized(uid uuid) returns boolean ...
 | `on_auth_user_created`        | `auth.users` INSERT後   | `public.users` にレコードを自動作成 |
 | `bowl_records_set_updated_at` | `bowl_records` UPDATE前 | `updated_at` を `now()` に更新      |
 
+このほかに、次のトリガーが書き込みを制御する（詳細は `docs/table-definitions.md`）。拒否するときは SQLSTATE `PT409` で失敗する。
+
+- `bowl_records_set_recorded_by` / `individual_records_set_recorded_by`: 記録者（`*_recorded_by`）を `auth.uid()` で設定する。クライアントから渡した値は上書きされる
+- `bowls_reject_deactivate_with_active_cycle`: 進行中サイクルがある水皿の論理削除を拒否する
+- `bowl_records_require_active_bowl`: 削除済みの水皿でのサイクル開始を拒否する
+- `bowl_records_reject_start_before_previous_end`: 同じ水皿の完了済みサイクルの終了時刻より前の開始を拒否する
+
 ---
 
 ## 認証
@@ -192,6 +203,10 @@ SUPABASE_SECRET_KEY=your-secret-key
 VITE_SUPABASE_URL=${SUPABASE_URL}
 VITE_SUPABASE_PUBLISHABLE_KEY=${SUPABASE_PUBLISHABLE_KEY}
 
+# 本番 DB バックアップ用（pnpm db-backup）
+SUPABASE_PROJECT_REF=your-project-ref
+SUPABASE_DB_PW=your-db-password
+
 GOOGLE_CLIENT_ID=your-google-client-id
 GOOGLE_CLIENT_SECRET=your-google-client-secret
 ```
@@ -203,6 +218,8 @@ GOOGLE_CLIENT_SECRET=your-google-client-secret
 | `SUPABASE_SECRET_KEY`           | service role（secret）キー。`pnpm seed-users` で使用     |
 | `VITE_SUPABASE_URL`             | フロントエンド用 API URL                                 |
 | `VITE_SUPABASE_PUBLISHABLE_KEY` | フロントエンド用 publishable キー                        |
+| `SUPABASE_PROJECT_REF`          | 本番の Reference ID。`pnpm db-backup` で使用             |
+| `SUPABASE_DB_PW`                | 本番 DB のパスワード。`pnpm db-backup` で使用            |
 | `GOOGLE_CLIENT_ID`              | Google Cloud OAuth Client ID（`config.toml` が参照）     |
 | `GOOGLE_CLIENT_SECRET`          | Google Cloud OAuth Client Secret（`config.toml` が参照） |
 
@@ -263,7 +280,7 @@ pnpm format:check
 pnpm typecheck
 
 # DBアドバイス（splinter）
-# ※ supabase-cli のバンドル版は古いため、最新版を GitHub から直接取得して実行している
+# ※ supabase-cli のバンドル版は古いため、GitHub の splinter から、コミット SHA を固定して SQL を取得して実行している
 # WARN / ERROR、または SECURITY カテゴリの指摘があれば異常終了する
 pnpm splinter
 
@@ -348,7 +365,7 @@ pnpm check-gen-types
 
 ### スタイリング / UIデザイン
 
-画面の見た目・レイアウト・カラー・タイポグラフィなどは **`DESIGN.md` に従う**（カラーパレット、フォント、コンポーネント方針、Do/Don't など）。
+画面の見た目・レイアウト・カラー・タイポグラフィなどは **`DESIGN.md` に従う**（カラーパレット、フォント、コンポーネント方針など）。
 
 - Tailwind CSS のユーティリティクラスを使用
 - shadcn/ui のコンポーネントを積極的に活用する
@@ -455,7 +472,13 @@ mise run coverage   # テストを作成・変更したとき。未実行の行�
 ### DB（マイグレーション）修正後
 
 ```bash
-pnpm splinter  # 警告がないことを確認
+# マイグレーションをローカルに適用する。ローカルのデータがすべて消えるため、実行前にユーザーへ確認する
+# 適用しないと、以降の検査が古いスキーマを相手に成功してしまう
+pnpm exec supabase db reset
+pnpm seed-users    # db reset で消えた許可ユーザーを再作成する
+
+pnpm gen-types     # 型定義を生成し、差分があればマイグレーションと一緒にコミットする
+mise run db:check  # splinter の警告がなく、型定義がマイグレーションと一致することを確認（CI と同じ）
 ```
 
 警告を残したままにしない。
@@ -469,6 +492,6 @@ PR 作成時にはバージョンを上げない。マージの承認を得た�
 ## 注意事項
 
 - **`splinter` の実行について**: `supabase db advisors --local` は古いバンドル版 splinter を使うため一部警告が拾えない。`pnpm splinter` を使うこと（詳細は `docs/knowledge/splinter.md`）
-- **マイグレーション変更時**: `pnpm exec supabase db reset` でローカルに再適用するか、`pnpm exec supabase db push` でリモートへ反映する
+- **マイグレーション変更時**: `pnpm exec supabase db reset` でローカルに再適用する。リモートへは `main` へのマージ後に `db-deploy.yml` が承認を経て反映するため、手元から `supabase db push` を実行しない
 - **`shared/types/database.ts`**: Supabase CLIの型生成コマンド（`supabase gen types typescript`）の出力先として想定。手動編集しない
 - **ローカル認証**: Google OAuth 用の `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` が `.env` に必要。`db reset` 後は `pnpm seed-users` で許可ユーザーを再作成する

@@ -134,7 +134,7 @@ Service Settings → Environment に以下を登録：
 
 ```
 VITE_SUPABASE_URL=<SupabaseプロジェクトのURL>
-VITE_SUPABASE_ANON_KEY=<Supabaseのanon key>
+VITE_SUPABASE_PUBLISHABLE_KEY=<Supabaseのpublishable key>
 ```
 
 - `VITE_`プレフィックスの環境変数はビルド時に埋め込まれるため、値を変更した場合は再デプロイが必要

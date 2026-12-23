@@ -51,7 +51,7 @@ export function isAbnormal(start: number, end: number): boolean;
 
 ### 2.3 カスタムHook + TanStack Query（状態管理）
 
-Repositoryをラップし、コンポーネントからは `useActiveCycles()` / `useDailySummary(date)` のようなhookだけを呼ぶ形にする。キャッシュ・ローディング・再検証はTanStack Queryに任せる。
+Repositoryをラップし、コンポーネントからは `useActiveCycles()` / `useDailySummary(calendarYear, calendarMonth)` のようなhookだけを呼ぶ形にする。キャッシュ・ローディング・再検証はTanStack Queryに任せる。
 
 **理由**：Reduxのような重い状態管理は今回の規模（画面5つ、ユーザー2名）には過剰。Query + Contextくらいのシンプルな構成が扱いやすい。
 
@@ -76,8 +76,8 @@ type BowlFormState = { mode: "no-active-cycle" } | { mode: "active-cycle"; curre
 ```
 src/
 ├── app/
-│   ├── App.tsx                  # ルーティング定義
-│   ├── routes.tsx
+│   ├── App.tsx                  # ルートコンポーネント（AppRoutes を描画）
+│   ├── routes.tsx               # ルーティング定義
 │   └── providers/
 │       ├── AuthProvider.tsx     # Supabase Authセッション管理
 │       └── QueryProvider.tsx    # TanStack Query設定
@@ -94,7 +94,7 @@ src/
 │   ├── bowls/                          # 水皿管理
 │   │   ├── components/
 │   │   │   ├── BowlListPage.tsx
-│   │   │   ├── BowlForm.tsx
+│   │   │   ├── BowlFormDialog.tsx
 │   │   │   └── BowlListItem.tsx
 │   │   ├── hooks/
 │   │   │   └── useBowls.ts
