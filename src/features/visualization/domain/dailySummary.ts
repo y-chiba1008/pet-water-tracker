@@ -45,6 +45,13 @@ export function toLocalDateKey(isoOrDate: string | Date): string {
   return format(new Date(isoOrDate), "yyyy-MM-dd");
 }
 
+/** 1サイクル全体の飲水量。終了容量が開始容量より大きい異常値は 0ml とする */
+export function calcCycleAmount(record: CompletedBowlRecordForSummary): number {
+  return isAbnormal(record.start_amount_ml, record.end_amount_ml)
+    ? 0
+    : calcWaterAmount(record.start_amount_ml, record.end_amount_ml);
+}
+
 /**
  * 1サイクルの飲水量を、日付ごとの時間の割合で最大剰余法により分ける。日付の昇順で返す。
  * 時間が0より長い日だけを返すため、ちょうど 0:00 に終わるサイクルは終了日を含めない。
@@ -56,9 +63,7 @@ export function splitCycleByDay(
   record: CompletedBowlRecordForSummary,
   range?: { start: Date; end: Date },
 ): DailyAmount[] {
-  const total = isAbnormal(record.start_amount_ml, record.end_amount_ml)
-    ? 0
-    : calcWaterAmount(record.start_amount_ml, record.end_amount_ml);
+  const total = calcCycleAmount(record);
   const start = new Date(record.start_time);
   const end = new Date(record.end_time);
   const cycleMs = end.getTime() - start.getTime();

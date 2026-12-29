@@ -138,7 +138,7 @@ export function CalendarView({
                   type="button"
                   disabled={!selectable}
                   aria-pressed={selectable ? isSelected : undefined}
-                  aria-label={selectable ? `${dateLabel} ${amountLabel}` : dateLabel}
+                  aria-label={`${dateLabel} ${amountLabel}`}
                   onClick={() => onSelectDate(key)}
                   className={cn(
                     "flex h-14 min-w-0 flex-col justify-between rounded-lg p-1 outline-offset-2 focus-visible:outline-2 focus-visible:outline-[#0284C7]",

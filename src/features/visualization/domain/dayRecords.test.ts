@@ -65,6 +65,16 @@ describe("buildDayRecords", () => {
     expect(second.bowlItems[0]).toMatchObject({ cycleAmountMl: 50, dayAmountMl: 42 });
   });
 
+  it("treats a cycle whose end amount exceeds the start amount as 0ml", () => {
+    const result = buildDayRecords(
+      [bowl("a", "寝室", "2026-01-01T08:00", "2026-01-01T09:00", 100, 120)],
+      [],
+      "2026-01-01",
+    );
+
+    expect(result.bowlItems[0]).toMatchObject({ cycleAmountMl: 0, dayAmountMl: 0 });
+  });
+
   it("keeps a 0ml cycle and excludes a cycle ending exactly at midnight", () => {
     const result = buildDayRecords(
       [

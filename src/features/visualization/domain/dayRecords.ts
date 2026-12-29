@@ -1,5 +1,6 @@
 import { endOfDay, parseISO } from "date-fns";
 import {
+  calcCycleAmount,
   splitCycleByDay,
   toLocalDateKey,
   type CompletedBowlRecordForSummary,
@@ -69,8 +70,6 @@ export function buildDayRecords(
       // かかっていない日は空になる
       const [part] = splitCycleByDay(record, range);
       if (!part) return [];
-      // 全体の量は、期間を指定しない按分の合計とする（異常値の扱いを按分と揃える）
-      const cycleAmountMl = splitCycleByDay(record).reduce((sum, p) => sum + p.amountMl, 0);
       return [
         {
           id: record.id,
@@ -79,7 +78,8 @@ export function buildDayRecords(
           endTime: record.end_time,
           startAmountMl: record.start_amount_ml,
           endAmountMl: record.end_amount_ml,
-          cycleAmountMl,
+          // 全日の按分を合計すると、開始の年の打ち間違いなどで画面が固まるため、直接求める
+          cycleAmountMl: calcCycleAmount(record),
           dayAmountMl: part.amountMl,
         },
       ];

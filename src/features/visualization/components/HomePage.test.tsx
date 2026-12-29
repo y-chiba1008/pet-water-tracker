@@ -107,7 +107,10 @@ describe("HomePage 月切替と前回の記録", () => {
 describe("HomePage 日の選択と記録一覧", () => {
   const data = {
     today: new Date("2026-09-21T18:00:00"),
-    dailyAmounts: new Map([["2026-09-20", 30]]),
+    dailyAmounts: new Map([
+      ["2026-08-31", 120],
+      ["2026-09-20", 30],
+    ]),
     bowlRecords: [],
     individualRecords: [
       {
@@ -144,8 +147,8 @@ describe("HomePage 日の選択と記録一覧", () => {
     expect(screen.getByRole("region", { name: "9月21日（月）の記録" })).toHaveTextContent(
       "記録がありません",
     );
-    expect(screen.getByRole("button", { name: "9月22日（火）" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "8月31日（月）" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "9月22日（火） 記録なし" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "8月31日（月） 120ml" })).toBeDisabled();
 
     await user.click(screen.getByRole("button", { name: "9月20日（日） 30ml" }));
 
