@@ -5,6 +5,8 @@ import {
   BowlRecordConflictError,
   getBowlRecordSaveErrorMessage,
   isBowlRecordConflictResponse,
+  getBowlRecordEditErrorMessage,
+  toBowlRecordEditError,
 } from "@/features/bowl-records/lib/bowlRecordErrors";
 
 describe("isBowlRecordConflictResponse", () => {
@@ -59,5 +61,26 @@ describe("getBowlRecordSaveErrorMessage", () => {
       BOWL_RECORD_SAVE_FAILED_MESSAGE,
     );
     expect(getBowlRecordSaveErrorMessage({ code: "PT409" })).toBe(BOWL_RECORD_SAVE_FAILED_MESSAGE);
+  });
+});
+
+describe("toBowlRecordEditError / getBowlRecordEditErrorMessage", () => {
+  const message = (error: unknown) =>
+    getBowlRecordEditErrorMessage(toBowlRecordEditError(error), "失敗の文言");
+
+  it("maps PT409 to the edit conflict message", () => {
+    expect(message({ code: "PT409" })).toBe(
+      "ほかの人が先に記録を変更しました。最新の状態を確認してから、もう一度お試しください。",
+    );
+  });
+
+  it("maps PT422 to the overlap message", () => {
+    expect(message({ code: "PT422" })).toBe("前後の記録と重ならない日時を入力してください。");
+  });
+
+  it("uses the fallback for other failures", () => {
+    expect(message({ code: "PT400" })).toBe("失敗の文言");
+    expect(message(new Error("network"))).toBe("失敗の文言");
+    expect(message(null)).toBe("失敗の文言");
   });
 });

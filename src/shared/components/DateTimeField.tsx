@@ -5,6 +5,7 @@ import { Label } from "@/components/ui/label";
 
 type DateTimeFieldProps = {
   id: string;
+  label?: string;
   error?: string;
   helperText?: string;
   onSetNow: () => void;
@@ -12,6 +13,7 @@ type DateTimeFieldProps = {
 
 export function DateTimeField({
   id,
+  label = "日時",
   error,
   helperText,
   onSetNow,
@@ -25,7 +27,7 @@ export function DateTimeField({
           className="flex items-center gap-1.5 text-sm font-semibold text-[#292524]"
         >
           <Clock3 className="size-[18px] text-[#0284C7]" strokeWidth={2} />
-          日時 <span className="font-bold text-[#ba1a1a]">*</span>
+          {label} <span className="font-bold text-[#ba1a1a]">*</span>
         </Label>
         <button
           type="button"

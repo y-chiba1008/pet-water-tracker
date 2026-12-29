@@ -1,6 +1,13 @@
 import { z } from "zod";
 import { truncateToMinute } from "@/shared/lib/dateTime";
 
+/** 量の入力欄の固定の加算ボタン */
+export const INDIVIDUAL_AMOUNT_PRESETS = [
+  { label: "+10ml", value: 10 },
+  { label: "+20ml", value: 20 },
+  { label: "+50ml", value: 50 },
+] as const;
+
 const amountField = z
   .number({ error: "飲水量を入力してください。" })
   .int("整数で入力してください。")

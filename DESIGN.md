@@ -209,7 +209,7 @@ Repeating animations (the dot of an active bowl and the login redirect message) 
 - **設置中 (active cycle):** Badge with background `#E0F2FE` and text `#0284C7`.
 - **待機中 (no active cycle):** Badge with background `#F5EFEB` and text `#78716C`. On a `#F5EFEB` panel, the badge background is white.
 - **Bowl selector (record screen):** Horizontally scrolling 140px cards with the bowl name, status badge, and the start time and amount. Unselected cards are 60% opaque.
-- **Status panel (record form):** A `#F5EFEB` panel at the top of the form. While a cycle is active, it shows the start time, start amount, and elapsed time.
+- **Status panel (record form):** A `#F5EFEB` panel at the top of the form. While a cycle is active, it shows the start time, start amount, and elapsed time. While waiting, it shows when the last cycle ended. A round white icon button at the right opens a menu (edit, delete, undo) styled like the account menu.
 - **Bowl list (management screen):** One card per bowl with edit and delete icon buttons and a status row. The dot in the status row pulses while the bowl is active.
 - **Intake preview:** Shown once a remaining amount is entered: the calculation (`{start}ml − {end}ml`) and the resulting amount in 24px bold `#0284C7` on `#E0F2FE`, updated as the user types.
 
@@ -237,12 +237,19 @@ Repeating animations (the dot of an active bowl and the login redirect message) 
 - Shown below the calendar for the selected day: a white card with a heading (date and total) and one row per record, separated by `#F5EFEB` lines.
 - Under the heading, a 6px pill-shaped ratio bar (2px gaps) and the name and amount of each bowl and of individual records, each with an 8px square in its breakdown color.
 - Rows have a 32px round icon, the details, and the day's amount in 16px bold. Bowl records use a water icon in the bowl's breakdown color on a 14% tint of it (see Intake Breakdown Colors); individual records use a cup icon (`#EA580C` on `#fff0e8`).
+- Each row is a button with a faint pencil icon (`#A8A29E`) at the end. It opens the record edit dialog.
 
 ### 6. View Switcher (Segmented Control)
 
 - Switches between "カレンダー" and "グラフ", each with an icon.
 - Pill container (`#F5EFEB`, padding `4px`, inner shadow).
 - The active item is a white pill (shadow `0 2px 6px rgba(0, 0, 0, 0.06)`, text `#292524`); the inactive item has text `#78716C`. Both are semibold 14px.
+
+### Record Edit Dialog
+
+- A bottom sheet on mobile and a centered dialog from 640px, like the preset dialog. Fields are the same as on the record screens.
+- A note that a neighboring record also changes is `#006591` text on `#E0F2FE` with a link icon.
+- "この記録を削除" is a 40px ghost button in `#ba1a1a` below the cancel and save buttons.
 
 ### 7. Daily Intake Chart
 

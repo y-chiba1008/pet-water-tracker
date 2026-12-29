@@ -5,6 +5,7 @@ import { useLocation, useNavigate } from "react-router";
 import { PresetChips } from "@/features/individual-record-presets/components/PresetChips";
 import {
   createIndividualRecordFormSchema,
+  INDIVIDUAL_AMOUNT_PRESETS,
   type IndividualRecordFormValues,
 } from "@/features/individual-records/lib/individualRecordFormSchema";
 import { readRecordDraft } from "@/features/individual-records/lib/recordDraft";
@@ -13,12 +14,6 @@ import { DateTimeField } from "@/shared/components/DateTimeField";
 import { RecordSubmitButton } from "@/shared/components/RecordSubmitButton";
 import { toDateTimeLocalValue } from "@/shared/lib/dateTime";
 import { setAmountValueAs } from "@/shared/lib/setAmountValueAs";
-
-const AMOUNT_PRESETS = [
-  { label: "+10ml", value: 10 },
-  { label: "+20ml", value: 20 },
-  { label: "+50ml", value: 50 },
-] as const;
 
 type IndividualRecordFormProps = {
   isSubmitting: boolean;
@@ -107,7 +102,7 @@ export function IndividualRecordForm({
           min={1}
           max={500}
           error={errors.amountMl?.message}
-          presets={AMOUNT_PRESETS}
+          presets={INDIVIDUAL_AMOUNT_PRESETS}
           onPreset={addAmount}
           {...register("amountMl", { setValueAs: setAmountValueAs })}
         />

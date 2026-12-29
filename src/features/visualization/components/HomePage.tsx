@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { formatRecordedAtLabel } from "@/shared/lib/dateTime";
 import { AppShell } from "@/shared/components/AppShell";
+import { BowlRecordEditDialog } from "@/features/bowl-records/components/BowlRecordEditDialog";
+import { IndividualRecordEditDialog } from "@/features/individual-records/components/IndividualRecordEditDialog";
 import { useBowls } from "@/features/bowls/hooks/useBowls";
 import { CalendarView } from "@/features/visualization/components/CalendarView";
 import { DayRecordList } from "@/features/visualization/components/DayRecordList";
@@ -14,13 +16,19 @@ import {
   shiftYearMonth,
   toLocalDateKey,
 } from "@/features/visualization/domain/dailySummary";
-import { buildDayRecords } from "@/features/visualization/domain/dayRecords";
+import {
+  buildDayRecords,
+  type DayIndividualItem,
+} from "@/features/visualization/domain/dayRecords";
 import {
   useDailySummary,
   useLatestRecordedAt,
 } from "@/features/visualization/hooks/useDailySummary";
 import type { HomeViewMode } from "@/features/visualization/types";
 import { FetchErrorMessage, LoadingMessage } from "@/shared/components/QueryStatusMessage";
+import { SuccessToast } from "@/shared/components/SuccessToast";
+import { useRestoreFocus } from "@/shared/hooks/useRestoreFocus";
+import { useSuccessMessage } from "@/shared/hooks/useSuccessMessage";
 
 function initialYearMonth(now = new Date()) {
   return {
@@ -41,6 +49,20 @@ export function HomePage() {
   const activeBowlIds = bowls.data?.map((bowl) => bowl.id);
   const isLoading = summary.isLoading || bowls.isLoading;
   const isError = summary.isError || bowls.isError;
+
+  // 修正ダイアログの対象
+  const [editingBowlRecordId, setEditingBowlRecordId] = useState<string | null>(null);
+  const [editingIndividual, setEditingIndividual] = useState<DayIndividualItem | null>(null);
+  const [successMessage, setSuccessMessage] = useSuccessMessage();
+  // 削除した項目はなくなるため、フォーカスを一覧の領域へ戻す
+  const { ref: listAreaRef, requestRestore } = useRestoreFocus<HTMLDivElement>();
+
+  const finishEdit = (message: string) => {
+    requestRestore();
+    setEditingBowlRecordId(null);
+    setEditingIndividual(null);
+    setSuccessMessage(message);
+  };
 
   // 取得に失敗した場合は「前回の記録 —」と表示し、画面全体はエラーにしない
   const { data: latestRecordedAt } = useLatestRecordedAt();
@@ -125,18 +147,38 @@ export function HomePage() {
 
             {/* 読み込み中は前の月のデータなので、一覧を出さない */}
             {mode === "calendar" && selectedDate && !isPlaceholderData ? (
-              <DayRecordList
-                date={selectedDate}
-                records={buildDayRecords(
-                  data.bowlRecords,
-                  data.individualRecords,
-                  selectedDate,
-                  activeBowlIds,
-                )}
-              />
+              <div ref={listAreaRef} tabIndex={-1} className="outline-none">
+                <DayRecordList
+                  onSelectBowlRecord={setEditingBowlRecordId}
+                  onSelectIndividualRecord={setEditingIndividual}
+                  date={selectedDate}
+                  records={buildDayRecords(
+                    data.bowlRecords,
+                    data.individualRecords,
+                    selectedDate,
+                    activeBowlIds,
+                  )}
+                />
+              </div>
             ) : null}
           </>
         ) : null}
+
+        {editingBowlRecordId ? (
+          <BowlRecordEditDialog
+            recordId={editingBowlRecordId}
+            onClose={() => setEditingBowlRecordId(null)}
+            onDone={finishEdit}
+          />
+        ) : null}
+        {editingIndividual ? (
+          <IndividualRecordEditDialog
+            record={editingIndividual}
+            onClose={() => setEditingIndividual(null)}
+            onDone={finishEdit}
+          />
+        ) : null}
+        <SuccessToast message={successMessage} />
       </div>
     </AppShell>
   );

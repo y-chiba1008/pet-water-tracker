@@ -1,13 +1,19 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   completeCycleAndStartNext,
+  deleteBowlRecord,
   insertStartRecord,
+  reopenBowlRecord,
+  undoBowlExchange,
+  updateBowlRecord,
   updateEndRecord,
 } from "@/features/bowl-records/api/bowlRecordRepository";
 import { BowlRecordConflictError } from "@/features/bowl-records/lib/bowlRecordErrors";
 import type {
   CompleteCycleAndStartNextInput,
+  BowlRecordVersion,
   InsertStartRecordInput,
+  UpdateBowlRecordInput,
   UpdateEndRecordInput,
 } from "@/features/bowl-records/types";
 import { dailySummaryQueryKey } from "@/features/visualization/hooks/useDailySummary";
@@ -60,6 +66,42 @@ export function useCompleteCycleAndStartNext() {
 
   return useMutation({
     mutationFn: (input: CompleteCycleAndStartNextInput) => completeCycleAndStartNext(input),
+    ...invalidateOnSuccessOrConflict(queryClient),
+  });
+}
+
+export function useUpdateBowlRecord() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (input: UpdateBowlRecordInput) => updateBowlRecord(input),
+    ...invalidateOnSuccessOrConflict(queryClient),
+  });
+}
+
+export function useDeleteBowlRecord() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (input: BowlRecordVersion) => deleteBowlRecord(input),
+    ...invalidateOnSuccessOrConflict(queryClient),
+  });
+}
+
+export function useUndoBowlExchange() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (input: BowlRecordVersion) => undoBowlExchange(input),
+    ...invalidateOnSuccessOrConflict(queryClient),
+  });
+}
+
+export function useReopenBowlRecord() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (input: BowlRecordVersion) => reopenBowlRecord(input),
     ...invalidateOnSuccessOrConflict(queryClient),
   });
 }
