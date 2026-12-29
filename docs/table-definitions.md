@@ -18,7 +18,8 @@ Supabase Authの `auth.users` と1:1で対応するアプリ用のユーザー�
 
 - 主キー: `id`
 - `auth.users` の作成に連動して、トリガー `on_auth_user_created` がこのテーブルへレコードを作成する（許可ユーザー2名は `pnpm seed-users` で事前に作成する）
-- `display_name` は `auth.users.raw_user_meta_data` の `full_name`（無ければ `name`）を設定する。`pnpm seed-users` で作成した時点では氏名が無いため NULL で、最初の Google ログインで `raw_user_meta_data` が更新されると、トリガー `on_auth_user_metadata_updated` が反映する。更新のトリガーは空文字を氏名が無いものとして扱い、氏名が取得できない更新では既存の `display_name` を変えない
+- `display_name` は `auth.users.raw_user_meta_data` の `full_name`（無ければ `name`）を設定する。`pnpm seed-users` で作成した時点では氏名が無いため NULL で、最初の Google ログインで `raw_user_meta_data` が更新されると、トリガー `on_auth_user_metadata_updated` が反映する。空文字は氏名が無いものとして扱う。氏名が取得できない更新と、氏名が変わらない更新では、既存の `display_name` を変えない（Google の氏名が変わると、手で直した値も上書きされる）
+  - `raw_user_meta_data` は、利用者が自分の分を Auth の API（`updateUser`）で書き換えられるため、自分の表示名は任意の値にできる。利用者は登録済みの2名だけのため許容する（新規登録を始めるときに見直す）
 
 ---
 
