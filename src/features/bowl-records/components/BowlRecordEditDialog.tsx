@@ -190,7 +190,10 @@ function EditForm({
 }: EditFormProps) {
   const { record } = target;
   const hasEnd = record.end_time !== null;
-  const schema = useMemo(() => createBowlRecordEditSchema({ hasEnd }), [hasEnd]);
+  const schema = useMemo(
+    () => createBowlRecordEditSchema({ hasEnd, original: toBowlRecordEditValues(record) }),
+    [hasEnd, record],
+  );
 
   const {
     control,
@@ -244,7 +247,11 @@ function EditForm({
           error={errors.startAmountMl?.message}
           presets={[]}
           onPreset={() => {}}
-          {...register("startAmountMl", amountOptions)}
+          // 残った容量との前後関係は、残った容量の欄に表示するため、そちらも検査し直す
+          {...register("startAmountMl", {
+            ...amountOptions,
+            deps: hasEnd ? ["endAmountMl"] : [],
+          })}
         />
         {hasEnd ? (
           <>

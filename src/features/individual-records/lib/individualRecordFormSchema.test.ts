@@ -122,3 +122,18 @@ describe("createIndividualRecordFormSchema", () => {
     ).toBe(false);
   });
 });
+
+describe("createIndividualRecordFormSchema の修正", () => {
+  const schema = createIndividualRecordFormSchema({
+    now: new Date("2026-01-05T12:00:00"),
+    originalRecordedAt: "2026-01-05T12:05",
+  });
+
+  it("accepts an untouched future time", () => {
+    expect(schema.safeParse({ recordedAt: "2026-01-05T12:05", amountMl: 10 }).success).toBe(true);
+  });
+
+  it("rejects a changed future time", () => {
+    expect(schema.safeParse({ recordedAt: "2026-01-05T12:06", amountMl: 10 }).success).toBe(false);
+  });
+});

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { formatRecordedAtLabel } from "@/shared/lib/dateTime";
 import { AppShell } from "@/shared/components/AppShell";
 import { BowlRecordEditDialog } from "@/features/bowl-records/components/BowlRecordEditDialog";
@@ -27,7 +27,6 @@ import {
 import type { HomeViewMode } from "@/features/visualization/types";
 import { FetchErrorMessage, LoadingMessage } from "@/shared/components/QueryStatusMessage";
 import { SuccessToast } from "@/shared/components/SuccessToast";
-import { useRestoreFocus } from "@/shared/hooks/useRestoreFocus";
 import { useSuccessMessage } from "@/shared/hooks/useSuccessMessage";
 
 function initialYearMonth(now = new Date()) {
@@ -54,11 +53,23 @@ export function HomePage() {
   const [editingBowlRecordId, setEditingBowlRecordId] = useState<string | null>(null);
   const [editingIndividual, setEditingIndividual] = useState<DayIndividualItem | null>(null);
   const [successMessage, setSuccessMessage] = useSuccessMessage();
-  // 削除した項目はなくなるため、フォーカスを一覧の領域へ戻す
-  const { ref: listAreaRef, requestRestore } = useRestoreFocus<HTMLDivElement>();
+  // ダイアログを閉じた後に、開いた行へフォーカスを戻す
+  const openerRef = useRef<Element | null>(null);
+  const listAreaRef = useRef<HTMLDivElement>(null);
+  const rememberOpener = () => {
+    openerRef.current = document.activeElement;
+  };
+  const focusAfterDialog = () => {
+    const opener = openerRef.current;
+    // 削除などで行が無くなった場合は、一覧の領域へ戻す
+    if (opener instanceof HTMLElement && opener.isConnected) {
+      opener.focus();
+    } else {
+      listAreaRef.current?.focus();
+    }
+  };
 
   const finishEdit = (message: string) => {
-    requestRestore();
     setEditingBowlRecordId(null);
     setEditingIndividual(null);
     setSuccessMessage(message);
@@ -149,8 +160,14 @@ export function HomePage() {
             {mode === "calendar" && selectedDate && !isPlaceholderData ? (
               <div ref={listAreaRef} tabIndex={-1} className="outline-none">
                 <DayRecordList
-                  onSelectBowlRecord={setEditingBowlRecordId}
-                  onSelectIndividualRecord={setEditingIndividual}
+                  onSelectBowlRecord={(id) => {
+                    rememberOpener();
+                    setEditingBowlRecordId(id);
+                  }}
+                  onSelectIndividualRecord={(item) => {
+                    rememberOpener();
+                    setEditingIndividual(item);
+                  }}
                   date={selectedDate}
                   records={buildDayRecords(
                     data.bowlRecords,
@@ -168,6 +185,7 @@ export function HomePage() {
           <BowlRecordEditDialog
             recordId={editingBowlRecordId}
             onClose={() => setEditingBowlRecordId(null)}
+            onCloseAutoFocus={focusAfterDialog}
             onDone={finishEdit}
           />
         ) : null}
@@ -175,6 +193,7 @@ export function HomePage() {
           <IndividualRecordEditDialog
             record={editingIndividual}
             onClose={() => setEditingIndividual(null)}
+            onCloseAutoFocus={focusAfterDialog}
             onDone={finishEdit}
           />
         ) : null}

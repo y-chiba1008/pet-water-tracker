@@ -92,7 +92,12 @@ export function BowlRecordPage() {
   const waitingForLatest = !activeCycle && latestLoading;
   const latestFailed = !activeCycle && latestError;
   const lastCompleted = latestCompleted ?? null;
-  const menuActions = getPreviousRecordActions(activeCycle, latestCompleted);
+  // 設置中で取り直し中や取得失敗の場合、手元の前回の記録は古いことがあるため、つながりは不明とする
+  const isLatestStale = Boolean(activeCycle) && (latestFetching || latestError);
+  const menuActions = getPreviousRecordActions(
+    activeCycle,
+    isLatestStale ? undefined : latestCompleted,
+  );
 
   const previousRecordedAt = activeCycle
     ? activeCycle.start_time

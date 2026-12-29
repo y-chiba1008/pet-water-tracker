@@ -30,6 +30,8 @@ export type IndividualRecordFormValues = z.infer<typeof baseSchema>;
 
 type SchemaOptions = {
   now?: Date;
+  /** 修正の場合の、編集前の日時の入力値。変更していなければ、未来の日時の検査をしない */
+  originalRecordedAt?: string;
 };
 
 /**
@@ -40,6 +42,7 @@ export function createIndividualRecordFormSchema(options: SchemaOptions = {}) {
   return baseSchema.extend({
     recordedAt: recordedAtField.refine(
       (value) => {
+        if (value === options.originalRecordedAt) return true;
         const recorded = truncateToMinute(new Date(value));
         if (Number.isNaN(recorded.getTime())) return true;
         const now = truncateToMinute(options.now ?? new Date());

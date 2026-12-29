@@ -52,7 +52,8 @@ describe("createBowlRecordEditSchema", () => {
   const now = new Date("2026-01-05T12:00:00");
 
   function messages(values: object, hasEnd = true) {
-    const result = createBowlRecordEditSchema({ hasEnd, now }).safeParse(values);
+    const original = { startTime: "2026-01-05T08:00", endTime: "2026-01-05T10:00" };
+    const result = createBowlRecordEditSchema({ hasEnd, original, now }).safeParse(values);
     return result.success
       ? []
       : result.error.issues.map((issue) => [issue.path.join("."), issue.message]);
@@ -86,6 +87,18 @@ describe("createBowlRecordEditSchema", () => {
     expect(messages({ startTime: "2026-01-05T12:01", startAmountMl: 200 }, false)).toEqual([
       ["startTime", "現在時刻以前の日時を入力してください。"],
     ]);
+  });
+
+  it("does not check untouched times against the current time", () => {
+    const original = { startTime: "2026-01-05T12:05", endTime: "2026-01-05T12:06" };
+    const values = { ...completedValues, ...original };
+
+    expect(
+      createBowlRecordEditSchema({ hasEnd: true, original, now }).safeParse(values).success,
+    ).toBe(true);
+    expect(
+      createBowlRecordEditSchema({ hasEnd: false, original, now }).safeParse(values).success,
+    ).toBe(true);
   });
 
   it("rejects empty fields", () => {

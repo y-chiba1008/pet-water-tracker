@@ -34,12 +34,18 @@ export function toBowlRecordEditValues(record: BowlRecord): BowlRecordEditValues
   };
 }
 
-export function createBowlRecordEditSchema(options: { hasEnd: boolean; now?: Date }) {
+/** original は編集前の値。未来の日時の検査は、DB 関数と同じく、変更した日時だけに行う */
+export function createBowlRecordEditSchema(options: {
+  hasEnd: boolean;
+  original: Pick<BowlRecordEditValues, "startTime" | "endTime">;
+  now?: Date;
+}) {
   const timeField = z
     .string()
     .min(1, "日時を入力してください。")
     .refine((value) => !Number.isNaN(Date.parse(value)), "正しい日時を入力してください。");
-  const notFuture = (value: string) => {
+  const notFuture = (original: string | undefined) => (value: string) => {
+    if (value === original) return true;
     const time = truncateToMinute(new Date(value)).getTime();
     return Number.isNaN(time) || time <= truncateToMinute(options.now ?? new Date()).getTime();
   };
@@ -47,7 +53,7 @@ export function createBowlRecordEditSchema(options: { hasEnd: boolean; now?: Dat
 
   if (!options.hasEnd) {
     return z.object({
-      startTime: timeField.refine(notFuture, futureMessage),
+      startTime: timeField.refine(notFuture(options.original.startTime), futureMessage),
       startAmountMl: capacityField("開始容量"),
     });
   }
@@ -57,7 +63,7 @@ export function createBowlRecordEditSchema(options: { hasEnd: boolean; now?: Dat
     .object({
       startTime: timeField,
       startAmountMl: capacityField("開始容量"),
-      endTime: timeField.refine(notFuture, futureMessage),
+      endTime: timeField.refine(notFuture(options.original.endTime), futureMessage),
       endAmountMl: capacityField("残った容量"),
     })
     .superRefine((values, ctx) => {

@@ -8,7 +8,7 @@ type RecordEditDialogProps = {
   /** 保存中は閉じない */
   isSubmitting: boolean;
   onClose: () => void;
-  /** 閉じた後のフォーカスの移し先を指定する。省略すると、開く前の要素へ戻る */
+  /** 閉じた後のフォーカスの移し先を指定する。DialogTrigger を使わないため、省略するとフォーカスは戻らない */
   onCloseAutoFocus?: () => void;
   children: ReactNode;
 };

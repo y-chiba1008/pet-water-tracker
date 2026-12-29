@@ -36,6 +36,7 @@ type IndividualRecordEditDialogProps = {
   /** 開いたときの記録 */
   record: { id: string; recordedAt: string; amountMl: number };
   onClose: () => void;
+  onCloseAutoFocus: () => void;
   /** 保存か削除に成功したとき。成功の文言を渡す */
   onDone: (message: string) => void;
 };
@@ -44,6 +45,7 @@ type IndividualRecordEditDialogProps = {
 export function IndividualRecordEditDialog({
   record,
   onClose,
+  onCloseAutoFocus,
   onDone,
 }: IndividualRecordEditDialogProps) {
   const update = useUpdateIndividualRecord();
@@ -53,7 +55,11 @@ export function IndividualRecordEditDialog({
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   // 削除されていた記録は、保存も削除もできない
   const [isGone, setIsGone] = useState(false);
-  const schema = useMemo(() => createIndividualRecordFormSchema(), []);
+  const originalRecordedAt = toDateTimeLocalValue(new Date(record.recordedAt));
+  const schema = useMemo(
+    () => createIndividualRecordFormSchema({ originalRecordedAt }),
+    [originalRecordedAt],
+  );
   const isSubmitting = update.isPending || remove.isPending;
 
   const {
@@ -65,7 +71,7 @@ export function IndividualRecordEditDialog({
   } = useForm<IndividualRecordFormValues>({
     resolver: zodResolver(schema),
     defaultValues: {
-      recordedAt: toDateTimeLocalValue(new Date(record.recordedAt)),
+      recordedAt: originalRecordedAt,
       amountMl: record.amountMl,
     },
     mode: "onChange",
@@ -76,7 +82,8 @@ export function IndividualRecordEditDialog({
     setValue("amountMl", (Number.isFinite(current) ? current : 0) + value, {
       shouldValidate: true,
     });
-    setSaveError(null);
+    // 削除されていた場合は、保存できない理由の表示を残す
+    if (!isGone) setSaveError(null);
   }
 
   function showConflict() {
@@ -117,7 +124,12 @@ export function IndividualRecordEditDialog({
   }
 
   return (
-    <RecordEditDialog title="個別記録の修正" isSubmitting={isSubmitting} onClose={onClose}>
+    <RecordEditDialog
+      title="個別記録の修正"
+      isSubmitting={isSubmitting}
+      onClose={onClose}
+      onCloseAutoFocus={onCloseAutoFocus}
+    >
       <form
         className="flex flex-col gap-4"
         noValidate

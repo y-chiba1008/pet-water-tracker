@@ -290,3 +290,52 @@ describe("BowlRecordPage previous record actions", () => {
     expect(screen.queryByText("給水の終了を取り消しました。")).toBeNull();
   });
 });
+
+describe("BowlRecordPage の設置中の記録のメニュー", () => {
+  const active = {
+    id: "record-2",
+    bowl_id: "bowl-1",
+    start_time: "2026-01-05T10:00:00+00:00",
+    start_amount_ml: 200,
+    end_time: null,
+    updated_at: "2026-01-05T10:00:00+00:00",
+  };
+
+  beforeEach(() => {
+    mockedUseInsertStartRecord.mockReturnValue(idleMutation());
+    mockedUseUpdateEndRecord.mockReturnValue(idleMutation());
+    mockedUseCompleteCycleAndStartNext.mockReturnValue(idleMutation());
+    mockedUseBowls.mockReturnValue(
+      asHookResult({
+        data: [{ id: "bowl-1", name: "リビング", is_active: true }],
+        isLoading: false,
+        isError: false,
+        isFetching: false,
+      }),
+    );
+    mockedUseActiveCycles.mockReturnValue(
+      asHookResult({ data: [active], isLoading: false, isError: false, isFetching: false }),
+    );
+  });
+
+  it.each([
+    ["取り直し中", { isFetching: true, isError: false }],
+    ["取り直しに失敗", { isFetching: false, isError: true }],
+  ])("前回の記録が%sの場合は、削除を出さない", async (_, state) => {
+    const user = userEvent.setup();
+    mockedUseLatestCompletedCycle.mockReturnValue(
+      // 古いキャッシュは、設置中の開始とつながらない
+      asHookResult({
+        data: { end_time: "2026-01-05T08:00:00+00:00" },
+        isLoading: false,
+        ...state,
+      }),
+    );
+
+    render(<BowlRecordPage />);
+    await user.click(screen.getByRole("button", { name: "前回の記録の操作" }));
+
+    expect(screen.getByRole("menuitem", { name: "修正" })).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: "削除" })).toBeNull();
+  });
+});

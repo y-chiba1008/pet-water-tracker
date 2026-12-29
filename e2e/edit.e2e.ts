@@ -72,11 +72,22 @@ test("editing the exchange time also moves the next record, and the record can b
   const [, , later] = threeTimes();
   await openPage(page, `${baseUrl}/`, "ホーム");
 
-  await dayRecordList(page)
-    .getByRole("button", { name: /リビング/ })
-    .click();
+  const row = dayRecordList(page).getByRole("button", { name: /リビング/ });
+  await row.click();
   const dialog = page.getByRole("dialog", { name: "水皿記録の修正" });
   await expect.poll(textOf(dialog)).toContain("次の記録の開始時刻も変わります。");
+
+  // 開始容量を残った容量より小さくすると理由を表示し、戻すと消す
+  const startAmount = dialog.getByRole("spinbutton", { name: "開始容量" });
+  await startAmount.fill("100");
+  await expect.poll(textOf(dialog)).toContain("終了容量は開始容量以下にしてください。");
+  await startAmount.fill("200");
+  await expect.poll(textOf(dialog)).not.toContain("終了容量は開始容量以下にしてください。");
+
+  // 閉じると、開いた行へフォーカスが戻る
+  await page.keyboard.press("Escape");
+  await expect.poll(() => row.evaluate((node) => node === document.activeElement)).toBe(true);
+  await row.click();
   await dialog.getByRole("textbox", { name: "終了日時" }).fill(inputValue(later));
   await dialog.getByRole("button", { name: "保存する" }).click();
   await expect.poll(textOf(statusMessage(page))).toContain("記録を修正しました。");

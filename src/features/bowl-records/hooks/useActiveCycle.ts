@@ -35,6 +35,8 @@ export function useLatestCompletedCycle(bowlId: string | null) {
       return fetchLatestCompletedCycle(bowlId);
     },
     enabled: Boolean(bowlId),
+    // 設置中の記録とのつながりの判定に使う。設置中の記録より古いキャッシュを使わないように、毎回取り直す
+    staleTime: 0,
   });
 }
 
