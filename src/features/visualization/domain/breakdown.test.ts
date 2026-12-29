@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { buildBreakdown, buildChartData } from "@/features/visualization/domain/breakdown";
+import {
+  buildBreakdown,
+  buildChartData,
+  segmentRect,
+} from "@/features/visualization/domain/breakdown";
 
 const names = new Map([
   ["a", "リビング"],
@@ -91,5 +95,19 @@ describe("buildChartData", () => {
       slotAmounts: [0, 10, 0, 5],
     });
     expect(result.legend.map((segment) => segment.name)).toEqual(["寝室", "その他の水皿"]);
+  });
+});
+
+describe("segmentRect", () => {
+  it("leaves a 1px gap only above another segment", () => {
+    expect(segmentRect(10, 20, false)).toEqual({ y: 10, height: 20 });
+    expect(segmentRect(10, 20, true)).toEqual({ y: 10, height: 19 });
+    expect(segmentRect(10, 2, true)).toEqual({ y: 10, height: 1 });
+  });
+
+  it("keeps a small segment visible and draws nothing for an empty one", () => {
+    expect(segmentRect(10, 1.5, true)).toEqual({ y: 10, height: 1.5 });
+    expect(segmentRect(10, 0.5, true)).toEqual({ y: 9.5, height: 1 });
+    expect(segmentRect(10, 0, true)).toBeNull();
   });
 });

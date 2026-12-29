@@ -123,3 +123,17 @@ export function buildChartData(
 
   return { days, legend: buildBreakdown(periodAmounts, bowlNames, activeBowlIds).segments };
 }
+
+/**
+ * 積み上げ棒の区分を描く縦の位置と高さ。下に区分があるときは、下側を1px空けて境目にする。
+ * 少量の区分が見えなくならないように、高さが小さいときは隙間を作らず、1px以上にする。
+ */
+export function segmentRect(
+  y: number,
+  height: number,
+  hasBelow: boolean,
+): { y: number; height: number } | null {
+  if (height <= 0) return null;
+  if (height < 1) return { y: y + height - 1, height: 1 };
+  return { y, height: hasBelow && height >= 2 ? height - 1 : height };
+}

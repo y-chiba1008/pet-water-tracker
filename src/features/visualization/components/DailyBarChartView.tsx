@@ -2,13 +2,27 @@ import { useState } from "react";
 import { Info } from "lucide-react";
 import { format, isSameDay, parseISO } from "date-fns";
 import { ja } from "date-fns/locale";
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+  type BarShapeProps,
+} from "recharts";
 import {
   BOWL_SLOT_COLORS,
   INDIVIDUAL_COLOR,
 } from "@/features/visualization/components/breakdownColors";
 import { BreakdownLabel } from "@/features/visualization/components/BreakdownLabel";
-import type { BowlSlot, ChartData, ChartDay } from "@/features/visualization/domain/breakdown";
+import {
+  segmentRect,
+  type BowlSlot,
+  type ChartData,
+  type ChartDay,
+} from "@/features/visualization/domain/breakdown";
 
 type DailyBarChartViewProps = {
   data: ChartData;
@@ -17,6 +31,14 @@ type DailyBarChartViewProps = {
 };
 
 const BOWL_SLOTS: BowlSlot[] = [0, 1, 2, 3];
+
+/** 積み上げ棒の区分1つ。下の区分との境目は隙間で分ける */
+function Segment({ x, y, width, height, fill, value }: BarShapeProps) {
+  // 積み上げ棒の value は [下端の値, 上端の値]
+  const hasBelow = Array.isArray(value) && value[0] > 0;
+  const rect = segmentRect(y, height, hasBelow);
+  return rect ? <rect x={x} width={width} fill={fill} {...rect} /> : null;
+}
 
 function formatAxisDate(dateKey: string, today: Date): string {
   const date = parseISO(dateKey);
@@ -41,10 +63,11 @@ function DayDetail({ day }: { day: ChartDay }) {
             <BreakdownLabel
               key={bowl.bowlId}
               color={BOWL_SLOT_COLORS[bowl.slot]}
-              label={`${bowl.name} ${bowl.amountMl}ml`}
+              label={bowl.name}
+              amountMl={bowl.amountMl}
             />
           ))}
-        <BreakdownLabel color={INDIVIDUAL_COLOR} label={`個別給水 ${day.individualMl}ml`} />
+        <BreakdownLabel color={INDIVIDUAL_COLOR} label="個別給水" amountMl={day.individualMl} />
       </div>
     </div>
   );
@@ -74,17 +97,19 @@ export function DailyBarChartView({ data, extremes, today }: DailyBarChartViewPr
 
       <div className="flex flex-col rounded-xl bg-white p-4 shadow-[0_2px_8px_-2px_rgba(120,113,108,0.06)]">
         <div className="flex flex-wrap items-center justify-between gap-2 pb-2 text-[11px] leading-[14px] font-medium text-[#78716C]">
-          <ul className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1" aria-label="凡例">
-            {data.legend.map((segment) => (
-              <li key={segment.slot} className="flex min-w-0">
-                <BreakdownLabel color={BOWL_SLOT_COLORS[segment.slot]} label={segment.name} />
+          <div className="flex min-w-0 items-center gap-3">
+            <ul className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1" aria-label="凡例">
+              {data.legend.map((segment) => (
+                <li key={segment.slot} className="flex min-w-0">
+                  <BreakdownLabel color={BOWL_SLOT_COLORS[segment.slot]} label={segment.name} />
+                </li>
+              ))}
+              <li className="flex">
+                <BreakdownLabel color={INDIVIDUAL_COLOR} label="個別給水" />
               </li>
-            ))}
-            <li className="flex">
-              <BreakdownLabel color={INDIVIDUAL_COLOR} label="個別給水" />
-            </li>
-            <li>(ml)</li>
-          </ul>
+            </ul>
+            <span>(ml)</span>
+          </div>
           {extremes ? (
             <div className="flex items-center gap-2">
               <span>
@@ -130,15 +155,14 @@ export function DailyBarChartView({ data, extremes, today }: DailyBarChartViewPr
                   return active && day ? <DayDetail day={day} /> : null;
                 }}
               />
-              {/* 下から水皿の区分順に積み、一番上に個別給水を積む。白い枠線は区分の境目 */}
+              {/* 下から水皿の区分順に積み、一番上に個別給水を積む */}
               {BOWL_SLOTS.map((slot) => (
                 <Bar
                   key={slot}
                   dataKey={(day: ChartDay) => day.slotAmounts[slot]}
                   stackId="intake"
                   fill={BOWL_SLOT_COLORS[slot]}
-                  stroke="#FFFFFF"
-                  strokeWidth={1}
+                  shape={Segment}
                   isAnimationActive={false}
                 />
               ))}
@@ -146,8 +170,7 @@ export function DailyBarChartView({ data, extremes, today }: DailyBarChartViewPr
                 dataKey="individualMl"
                 stackId="intake"
                 fill={INDIVIDUAL_COLOR}
-                stroke="#FFFFFF"
-                strokeWidth={1}
+                shape={Segment}
                 isAnimationActive={false}
               />
             </BarChart>

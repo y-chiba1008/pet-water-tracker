@@ -65,13 +65,14 @@ function BreakdownSummary({ records }: { records: DayRecords }) {
             <li key={bowl.bowlId} className="flex min-w-0">
               <BreakdownLabel
                 color={BOWL_SLOT_COLORS[bowl.slot]}
-                label={`${bowl.name} ${bowl.amountMl}ml`}
+                label={bowl.name}
+                amountMl={bowl.amountMl}
               />
             </li>
           ))}
         {individualMl > 0 ? (
           <li className="flex">
-            <BreakdownLabel color={INDIVIDUAL_COLOR} label={`個別給水 ${individualMl}ml`} />
+            <BreakdownLabel color={INDIVIDUAL_COLOR} label="個別給水" amountMl={individualMl} />
           </li>
         ) : null}
       </ul>

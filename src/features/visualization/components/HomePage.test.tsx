@@ -25,7 +25,8 @@ vi.mock("@/features/visualization/hooks/useDailySummary", () => ({
 }));
 
 const mockedUseDailySummary = vi.mocked(useDailySummary);
-vi.mocked(useBowls).mockReturnValue(
+const mockedUseBowls = vi.mocked(useBowls);
+mockedUseBowls.mockReturnValue(
   asHookResult({
     data: [],
     isLoading: false,
@@ -64,6 +65,58 @@ describe("HomePage error UI", () => {
 
     await user.click(screen.getByRole("button", { name: "再読み込み" }));
     expect(refetch).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("HomePage 水皿一覧の取得", () => {
+  const summary = {
+    data: undefined,
+    isLoading: false,
+    isError: false,
+    isFetching: false,
+  };
+
+  afterEach(() => {
+    mockedUseBowls.mockReturnValue(
+      asHookResult({ data: [], isLoading: false, isError: false, isFetching: false }),
+    );
+  });
+
+  it("shows the fetch failure message and reloads the bowls on click", async () => {
+    const user = userEvent.setup();
+    const refetchSummary = vi.fn<() => void>();
+    const refetchBowls = vi.fn<() => void>();
+    mockedUseDailySummary.mockReturnValue(asHookResult({ ...summary, refetch: refetchSummary }));
+    mockedUseBowls.mockReturnValue(
+      asHookResult({
+        data: undefined,
+        isLoading: false,
+        isError: true,
+        isFetching: false,
+        refetch: refetchBowls,
+      }),
+    );
+
+    render(<HomePage />);
+
+    expect(
+      screen.getByText("集計データの取得に失敗しました。もう一度お試しください。"),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "再読み込み" }));
+    expect(refetchBowls).toHaveBeenCalledTimes(1);
+    expect(refetchSummary).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows a loading message while the bowls are loading", () => {
+    mockedUseDailySummary.mockReturnValue(asHookResult(summary));
+    mockedUseBowls.mockReturnValue(
+      asHookResult({ data: undefined, isLoading: true, isError: false, isFetching: true }),
+    );
+
+    render(<HomePage />);
+
+    expect(screen.getByText("読み込み中…")).toBeInTheDocument();
   });
 });
 
