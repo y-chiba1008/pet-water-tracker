@@ -179,8 +179,79 @@ export type Database = {
           p_active_record_id: string
           p_end_amount_ml: number
           p_end_time: string
+          p_expected_updated_at?: string
           p_start_amount_ml: number
           p_start_time: string
+        }
+        Returns: {
+          bowl_id: string
+          created_at: string
+          end_amount_ml: number | null
+          end_recorded_by: string | null
+          end_time: string | null
+          id: string
+          start_amount_ml: number
+          start_recorded_by: string
+          start_time: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "bowl_records"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      reopen_bowl_record: {
+        Args: { p_expected_updated_at: string; p_id: string }
+        Returns: {
+          bowl_id: string
+          created_at: string
+          end_amount_ml: number | null
+          end_recorded_by: string | null
+          end_time: string | null
+          id: string
+          start_amount_ml: number
+          start_recorded_by: string
+          start_time: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "bowl_records"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      undo_bowl_exchange: {
+        Args: { p_active_record_id: string; p_expected_updated_at: string }
+        Returns: {
+          bowl_id: string
+          created_at: string
+          end_amount_ml: number | null
+          end_recorded_by: string | null
+          end_time: string | null
+          id: string
+          start_amount_ml: number
+          start_recorded_by: string
+          start_time: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "bowl_records"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      update_bowl_record: {
+        Args: {
+          p_end_amount_ml?: number
+          p_end_time?: string
+          p_expected_updated_at: string
+          p_id: string
+          p_start_amount_ml?: number
+          p_start_time?: string
         }
         Returns: {
           bowl_id: string

@@ -163,9 +163,13 @@ create or replace function private.is_authorized(uid uuid) returns boolean ...
 -- users テーブルに uid が存在すれば true を返す（現状は認証済み = 許可）
 ```
 
-- `users` 以外の各テーブル（`bowls` / `bowl_records` / `individual_records`）の SELECT / INSERT / UPDATE ポリシーはすべて `private.is_authorized(auth.uid())` を条件とする
+- `users` 以外の各テーブル（`bowls` / `bowl_records` / `individual_records`）の SELECT / INSERT / UPDATE ポリシーと、記録の2テーブル（`bowl_records` / `individual_records`）の DELETE ポリシーはすべて `private.is_authorized(auth.uid())` を条件とする
 - `users` は認可の元になる表のため、SELECT のみ許可する（INSERT / UPDATE のポリシーと GRANT は持たない。作成はトリガー `on_auth_user_created` が行う）
 - **将来「家」単位の共有を導入する際**は、この関数の中身のみを差し替える（各テーブルのポリシー定義変更は不要）
+
+### DB 関数
+
+水皿記録の交換・修正・取り消しは、複数の行を1つのトランザクションで変えるため DB 関数で行う（`complete_cycle_and_start_next` / `update_bowl_record` / `undo_bowl_exchange` / `reopen_bowl_record`。詳細は `docs/table-definitions.md`）。
 
 ### トリガー
 
@@ -176,7 +180,7 @@ create or replace function private.is_authorized(uid uuid) returns boolean ...
 
 このほかに、次のトリガーが書き込みを制御する（詳細は `docs/table-definitions.md`）。拒否するときは SQLSTATE `PT409` で失敗する。
 
-- `bowl_records_set_recorded_by` / `individual_records_set_recorded_by`: 記録者（`*_recorded_by`）を `auth.uid()` で設定する。クライアントから渡した値は上書きされる
+- `bowl_records_set_recorded_by` / `individual_records_set_recorded_by`: 記録者（`*_recorded_by`）を `auth.uid()` で設定する。クライアントから渡した値は上書きされる。終了を取り消すと `end_recorded_by` は NULL になる
 - `bowls_reject_deactivate_with_active_cycle`: 進行中サイクルがある水皿の論理削除を拒否する
 - `bowl_records_require_active_bowl`: 削除済みの水皿でのサイクル開始を拒否する
 - `bowl_records_reject_start_before_previous_end`: 同じ水皿の完了済みサイクルの終了時刻より前の開始を拒否する
