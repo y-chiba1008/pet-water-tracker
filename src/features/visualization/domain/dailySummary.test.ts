@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   aggregateDailyAmounts,
   buildDailySeries,
@@ -45,6 +45,11 @@ function cycle(start: Date, end: Date, amountMl: number, bowlId = "living") {
 }
 
 describe("splitCycleByDay", () => {
+  // タイムゾーンを差し替えるテストが失敗しても、後続のテストに残さない
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
   it("splits by the hours in each day", () => {
     const record = cycle(new Date(2026, 0, 1, 20), new Date(2026, 0, 2, 21), 50);
 
@@ -100,6 +105,19 @@ describe("splitCycleByDay", () => {
     expect(splitCycleByDay(record)).toEqual([{ date: "2026-01-01", amountMl: 0 }]);
   });
 
+  it("returns only the days in the range without changing the amounts", () => {
+    // 1/1 から 1/4 まで 24 時間ずつ 4 日分
+    const record = cycle(new Date(2026, 0, 1), new Date(2026, 0, 5), 120);
+
+    // 期間の両端の日は含める
+    expect(
+      splitCycleByDay(record, { start: new Date(2026, 0, 2, 12), end: new Date(2026, 0, 3) }),
+    ).toEqual([
+      { date: "2026-01-02", amountMl: 30 },
+      { date: "2026-01-03", amountMl: 30 },
+    ]);
+  });
+
   it("uses the actual length of a day shortened by daylight saving time", () => {
     vi.stubEnv("TZ", "America/New_York");
     // 3/8 は23時間、3/9 は24時間
@@ -109,7 +127,6 @@ describe("splitCycleByDay", () => {
       { date: "2026-03-08", amountMl: 23 },
       { date: "2026-03-09", amountMl: 24 },
     ]);
-    vi.unstubAllEnvs();
   });
 });
 

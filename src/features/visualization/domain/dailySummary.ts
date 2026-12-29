@@ -50,8 +50,12 @@ export function toLocalDateKey(isoOrDate: string | Date): string {
  * 時間が0より長い日だけを返すため、ちょうど 0:00 に終わるサイクルは終了日を含めない。
  * 開始と終了が同じ時刻なら、終了日に全量を計上する。
  * 終了容量が開始容量より大きい異常値は、水皿記録フォームの表示と同じく 0ml として扱う。
+ * range を指定すると、按分はサイクル全体で行ったうえで、期間内の日だけを返す。
  */
-export function splitCycleByDay(record: CompletedBowlRecordForSummary): DailyAmount[] {
+export function splitCycleByDay(
+  record: CompletedBowlRecordForSummary,
+  range?: { start: Date; end: Date },
+): DailyAmount[] {
   const total = isAbnormal(record.start_amount_ml, record.end_amount_ml)
     ? 0
     : calcWaterAmount(record.start_amount_ml, record.end_amount_ml);
@@ -59,10 +63,10 @@ export function splitCycleByDay(record: CompletedBowlRecordForSummary): DailyAmo
   const end = new Date(record.end_time);
   const cycleMs = end.getTime() - start.getTime();
   if (cycleMs === 0) {
-    return [{ date: toLocalDateKey(end), amountMl: total }];
+    return toDailyAmounts([{ day: startOfDay(end), amountMl: total }], range);
   }
 
-  const parts: { date: string; amountMl: number; remainder: number }[] = [];
+  const parts: { day: Date; amountMl: number; remainder: number }[] = [];
   let day = startOfDay(start);
   while (day < end) {
     // 夏時間などで1日が24時間とは限らないため、日の長さは日付の境目どうしの差で求める
@@ -72,7 +76,7 @@ export function splitCycleByDay(record: CompletedBowlRecordForSummary): DailyAmo
     // 浮動小数の誤差で同じ値の日に順位が付かないように、整数の商と余りで扱う
     const scaled = total * dayMs;
     const remainder = scaled % cycleMs;
-    parts.push({ date: toLocalDateKey(day), amountMl: (scaled - remainder) / cycleMs, remainder });
+    parts.push({ day, amountMl: (scaled - remainder) / cycleMs, remainder });
     day = nextDay;
   }
 
@@ -82,7 +86,22 @@ export function splitCycleByDay(record: CompletedBowlRecordForSummary): DailyAmo
     part.amountMl += 1;
   }
 
-  return parts.map(({ date, amountMl }) => ({ date, amountMl }));
+  return toDailyAmounts(parts, range);
+}
+
+/**
+ * 期間内の日だけを日付キーに変換する。開始日時の年の打ち間違いなどで日数が非常に多い記録でも
+ * 画面が固まらないように、時間のかかる日付の整形は期間内の日に限る。
+ */
+function toDailyAmounts(
+  parts: { day: Date; amountMl: number }[],
+  range?: { start: Date; end: Date },
+): DailyAmount[] {
+  const first = range ? startOfDay(range.start).getTime() : -Infinity;
+  const last = range ? range.end.getTime() : Infinity;
+  return parts
+    .filter(({ day }) => day.getTime() >= first && day.getTime() <= last)
+    .map(({ day, amountMl }) => ({ date: toLocalDateKey(day), amountMl }));
 }
 
 /**
@@ -110,8 +129,7 @@ export function aggregateDailyAmounts(
   };
 
   for (const record of bowlRecords) {
-    for (const { date, amountMl } of splitCycleByDay(record)) {
-      if (date < firstKey || date > lastKey) continue;
+    for (const { date, amountMl } of splitCycleByDay(record, range)) {
       const intake = intakeOf(date);
       intake.bowlAmounts.set(
         record.bowl_id,
