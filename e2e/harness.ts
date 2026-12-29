@@ -1,5 +1,5 @@
 /**
- * E2E テストの土台。テスト用ユーザーでログインしたブラウザのページを用意し、テストごとに記録を全件削除する。
+ * E2E テストの土台。テスト用ユーザーでログインしたブラウザのページを用意し、テストごとに記録とプリセットを全件削除する。
  * 画面は Google SSO のみだが、ローカルの Supabase ではメールとパスワードのログインが有効なため、
  * Admin API で作ったテスト用ユーザーでログインし、そのセッションをブラウザに入れる。
  */
@@ -22,7 +22,12 @@ export const TEST_USER: TestUser = {
 };
 
 /** 子のテーブルから順に消す。外部キーがあるため、bowls は最後にする。 */
-const TABLES = ["individual_records", "bowl_records", "bowls"] as const;
+const TABLES = [
+  "individual_record_presets",
+  "individual_records",
+  "bowl_records",
+  "bowls",
+] as const;
 
 async function deleteAllRecords(admin: SupabaseClient): Promise<void> {
   for (const table of TABLES) {
@@ -83,7 +88,7 @@ export async function createUserClient(
 }
 
 /**
- * ブラウザを使わないテスト用に、テストごとに記録を全件削除し、Admin クライアントを返す。
+ * ブラウザを使わないテスト用に、テストごとに記録とプリセットを全件削除し、Admin クライアントを返す。
  * 返す値はテストの中で読む。
  */
 export function setupDatabase(): { admin: SupabaseClient } {
@@ -108,7 +113,7 @@ function authStorageKey(url: string): string {
 export type TestContext = { page: Page; admin: SupabaseClient; baseUrl: string };
 
 /**
- * テストごとに、記録を全件削除した状態と、ログイン済みの新しいページを用意する。返す値はテストの中で読む。
+ * テストごとに、記録とプリセットを全件削除した状態と、ログイン済みの新しいページを用意する。返す値はテストの中で読む。
  * 失敗したときは、画面を e2e/results に残す。
  */
 export function setupApp(): TestContext {

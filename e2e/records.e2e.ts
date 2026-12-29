@@ -9,6 +9,7 @@ import {
   main,
   minutesSinceMidnight,
   openPage,
+  presetDialog,
   statusMessage,
   textOf,
 } from "./screen.ts";
@@ -169,4 +170,42 @@ test("today's records are listed below the calendar with the bowl and user names
   await expect.poll(list).toContain("リビング");
   await expect.poll(list).toContain("250ml → 80ml");
   await expect.poll(list).toContain("E2E ユーザー");
+});
+
+test("preset is registered with the water calculator and used for an individual record", async () => {
+  const { page, baseUrl } = context;
+  await openPage(page, `${baseUrl}/individual-records`, "個別給水");
+  await page.getByRole("link", { name: "プリセットを登録" }).click();
+
+  await page.getByRole("button", { name: "プリセットを追加" }).click();
+  const dialog = presetDialog(page);
+  await dialog.getByRole("textbox", { name: /名前/ }).fill("  ちゅーる  ");
+  await dialog.getByRole("spinbutton", { name: "1袋の内容量" }).fill("14");
+  await dialog.getByRole("spinbutton", { name: "水分の割合" }).fill("91");
+  await expect
+    .poll(() => dialog.getByRole("spinbutton", { name: /水分量/ }).inputValue())
+    .toBe("13");
+
+  // ヘルプを見て戻っても、入力中の値が残る
+  await dialog.getByRole("button", { name: "内容量と水分の割合の調べ方" }).click();
+  await page.getByRole("button", { name: "入力に戻る" }).click();
+  await expect
+    .poll(() => dialog.getByRole("textbox", { name: /名前/ }).inputValue())
+    .toContain("ちゅーる");
+  await expect
+    .poll(() => dialog.getByRole("spinbutton", { name: "1袋の内容量" }).inputValue())
+    .toBe("14");
+  await expect
+    .poll(() => dialog.getByRole("spinbutton", { name: /水分量/ }).inputValue())
+    .toBe("13");
+  await dialog.getByRole("button", { name: "追加する" }).click();
+  await dialog.waitFor({ state: "hidden" });
+
+  await page.getByRole("link", { name: "個別給水に戻る" }).click();
+  // 2回押すと、2袋分になる
+  const chip = page.getByRole("button", { name: "ちゅーる +13ml" });
+  await chip.click();
+  await chip.click();
+  await page.getByRole("button", { name: "記録を保存する" }).click();
+  await expect.poll(textOf(statusMessage(page))).toContain("飲水量 26ml を記録しました。");
 });

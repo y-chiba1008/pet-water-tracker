@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { NavLink } from "react-router";
+import { NavLink, useLocation } from "react-router";
 import { Bath, Droplet, NotebookPen, SlidersHorizontal } from "lucide-react";
 import { UserMenu } from "@/shared/components/UserMenu";
 import { cn } from "@/lib/utils";
@@ -33,6 +33,9 @@ type AppShellProps = {
 };
 
 export function AppShell({ title, children }: AppShellProps) {
+  // プリセット管理は個別給水の下の画面のため、ナビでは個別給水を選択中にする
+  const isPresets = useLocation().pathname === "/presets";
+
   return (
     <div className="flex min-h-svh flex-col bg-[#FAF7F2] text-[#292524] selection:bg-[#E0F2FE] selection:text-[#006591]">
       <header className="fixed top-0 z-40 w-full bg-[#fff8f5]/80 shadow-[0_1px_8px_rgba(0,0,0,0.04)] backdrop-blur-xl">
@@ -78,7 +81,9 @@ export function AppShell({ title, children }: AppShellProps) {
                 className={({ isActive }) =>
                   cn(
                     "flex h-full min-h-11 min-w-11 flex-col items-center justify-center gap-0.5 transition-colors duration-150 active:scale-95",
-                    isActive ? "font-semibold text-[#006591]" : "text-[#78716C]",
+                    isActive || (isPresets && item.to === "/individual-records")
+                      ? "font-semibold text-[#006591]"
+                      : "text-[#78716C]",
                   )
                 }
               >

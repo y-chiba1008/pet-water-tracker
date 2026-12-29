@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { PresetChips } from "@/features/individual-record-presets/components/PresetChips";
 import {
   createIndividualRecordFormSchema,
   type IndividualRecordFormValues,
@@ -46,6 +47,11 @@ export function IndividualRecordForm({
 
   const amountMl = useWatch({ control, name: "amountMl" });
 
+  function addAmount(value: number) {
+    const current = typeof amountMl === "number" && !Number.isNaN(amountMl) ? amountMl : 0;
+    setValue("amountMl", current + value, { shouldValidate: true });
+  }
+
   return (
     <form
       className="flex flex-col gap-4 rounded-xl bg-white p-4 shadow-[0_2px_8px_-2px_rgba(120,113,108,0.06)]"
@@ -66,21 +72,21 @@ export function IndividualRecordForm({
         {...register("recordedAt")}
       />
 
-      <AmountField
-        id="individual-record-amount"
-        label="飲水量"
-        required
-        unitAccent="water"
-        min={1}
-        max={500}
-        error={errors.amountMl?.message}
-        presets={AMOUNT_PRESETS}
-        onPreset={(value) => {
-          const current = typeof amountMl === "number" && !Number.isNaN(amountMl) ? amountMl : 0;
-          setValue("amountMl", current + value, { shouldValidate: true });
-        }}
-        {...register("amountMl", { setValueAs: setAmountValueAs })}
-      />
+      <div className="flex flex-col gap-2">
+        <AmountField
+          id="individual-record-amount"
+          label="飲水量"
+          required
+          unitAccent="water"
+          min={1}
+          max={500}
+          error={errors.amountMl?.message}
+          presets={AMOUNT_PRESETS}
+          onPreset={addAmount}
+          {...register("amountMl", { setValueAs: setAmountValueAs })}
+        />
+        <PresetChips onAdd={addAmount} />
+      </div>
 
       {errorMessage ? (
         <p className="text-sm text-destructive" role="alert">

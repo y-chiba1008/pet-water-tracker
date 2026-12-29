@@ -4,7 +4,7 @@ import { beforeAll, expect, test } from "vitest";
 
 import { OTHER_USER, TEST_USER, createUserClient, setupDatabase } from "./harness.ts";
 
-// 画面は使わない。各テストの前に記録を全件削除する
+// 画面は使わない。各テストの前に記録とプリセットを全件削除する
 const context = setupDatabase();
 
 let me: { client: SupabaseClient; userId: string };

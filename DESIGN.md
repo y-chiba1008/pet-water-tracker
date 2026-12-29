@@ -200,6 +200,8 @@ Repeating animations (the dot of an active bowl and the login redirect message) 
 - Amount fields show a centered 32px bold number with an `ml` suffix fixed at the right side in semibold `#78716C`. On focus, the background turns white with `shadow-md`.
 - The bowl name field turns white on focus with a 3px ring in `#0EA5E9` at 40% opacity.
 - Amount fields have preset chips below them (`#eaeef4`, hover `#e4e8ee`, semibold 12px text).
+- Named presets (v2) are a second row of chips on the individual record form: background `#E0F2FE` (hover `#bae6fd`), the name in `#292524` and the amount in `#0284C7`. A text link to the preset screen sits below them.
+- The water content calculator in the preset dialog is a `#fcf2eb` panel with white inputs.
 - Date-time fields have a "現在時刻にする" text link in `#0284C7` next to the label. On focus, the field behaves like the amount fields: the background turns white with `shadow-md`.
 
 ### 3. Cycle Status Cards (Water Bowl Status)
@@ -224,6 +226,11 @@ Repeating animations (the dot of an active bowl and the login redirect message) 
 - Today: Background `#E0F2FE` at 70% opacity, with the number and amount in bold `#0EA5E9` and a small dot at the top right.
 
 - Days of the displayed month up to today are buttons. The selected day has a 2px inset ring in `#0284C7` on a white background (today keeps `#E0F2FE`). Other days cannot be selected.
+
+### Preset List and Help (v2)
+
+- The preset screen has a count card with a 40px add button, then one white card with a row per preset (name, amount in 16px bold, edit and delete icon buttons), separated by `#F5EFEB` lines. The 20-preset limit notice is `#006591` text on `#E0F2FE`.
+- The help screen shows the package label as an inline SVG, without real product names, logos, or photos. The two values to read are outlined in `#0284C7` and numbered.
 
 ### Daily Record List
 
