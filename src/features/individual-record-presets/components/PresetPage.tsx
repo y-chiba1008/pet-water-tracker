@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type Dispatch, type SetStateAction } from "react";
 import { ChevronLeft, Info, Pencil, Plus, Trash2 } from "lucide-react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import { Button } from "@/components/ui/button";
@@ -22,9 +22,15 @@ import { AppShell } from "@/shared/components/AppShell";
 import { FetchErrorMessage, LoadingMessage } from "@/shared/components/QueryStatusMessage";
 
 // 閉じるアニメーション中も内容を保つため、対象は open と別に保持する。
-// session は開くたびに増やし、フォームを作り直す
-type FormDialogState = { open: boolean; session: number; preset: IndividualRecordPreset | null };
-type DeleteDialogState = { open: boolean; preset: IndividualRecordPreset | null };
+// session は開くたびに増やす。フォームを作り直し、前に開いたときの保存や削除の結果を反映しないために使う
+type DialogState = {
+  open: boolean;
+  session: number;
+  preset: IndividualRecordPreset | null;
+  error: string | null;
+};
+
+const CLOSED_DIALOG: DialogState = { open: false, session: 0, preset: null, error: null };
 
 export function PresetPage() {
   const { data: presets, isError, isFetching, refetch } = usePresets();
@@ -32,17 +38,8 @@ export function PresetPage() {
   const updatePreset = useUpdatePreset();
   const deletePreset = useDeletePreset();
 
-  const [formDialog, setFormDialog] = useState<FormDialogState>({
-    open: false,
-    session: 0,
-    preset: null,
-  });
-  const [deleteDialog, setDeleteDialog] = useState<DeleteDialogState>({
-    open: false,
-    preset: null,
-  });
-  const [formError, setFormError] = useState<string | null>(null);
-  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [formDialog, setFormDialog] = useState(CLOSED_DIALOG);
+  const [deleteDialog, setDeleteDialog] = useState(CLOSED_DIALOG);
 
   // ヘルプはパスを変えずにクエリで切り替える。ページが残るため、入力中の値が保たれる
   const [searchParams] = useSearchParams();
@@ -52,9 +49,20 @@ export function PresetPage() {
 
   const isFull = (presets?.length ?? 0) >= PRESET_LIMIT;
 
-  function openForm(preset: IndividualRecordPreset | null) {
-    setFormError(null);
-    setFormDialog((prev) => ({ open: true, session: prev.session + 1, preset }));
+  function openDialog(
+    setDialog: Dispatch<SetStateAction<DialogState>>,
+    preset: IndividualRecordPreset | null,
+  ) {
+    setDialog((prev) => ({ open: true, session: prev.session + 1, preset, error: null }));
+  }
+
+  // 保存や削除の間に開き直されていたら、何もしない
+  function updateDialog(
+    setDialog: Dispatch<SetStateAction<DialogState>>,
+    session: number,
+    patch: Partial<DialogState>,
+  ) {
+    setDialog((prev) => (prev.session === session ? { ...prev, ...patch } : prev));
   }
 
   function closeHelp() {
@@ -67,32 +75,36 @@ export function PresetPage() {
   }
 
   async function handleSubmit(values: PresetFormValues) {
-    setFormError(null);
+    const { session, preset } = formDialog;
+    updateDialog(setFormDialog, session, { error: null });
 
     try {
-      if (formDialog.preset) {
-        await updatePreset.mutateAsync({ id: formDialog.preset.id, ...values });
+      if (preset) {
+        await updatePreset.mutateAsync({ id: preset.id, ...values });
       } else {
         await createPreset.mutateAsync(values);
       }
-      setFormDialog((prev) => ({ ...prev, open: false }));
+      updateDialog(setFormDialog, session, { open: false });
     } catch (error) {
-      setFormError(
-        isPresetLimitError(error)
+      updateDialog(setFormDialog, session, {
+        error: isPresetLimitError(error)
           ? PRESET_LIMIT_MESSAGE
           : "保存に失敗しました。もう一度お試しください。",
-      );
+      });
     }
   }
 
   async function handleDelete(id: string) {
-    setDeleteError(null);
+    const { session } = deleteDialog;
+    updateDialog(setDeleteDialog, session, { error: null });
 
     try {
       await deletePreset.mutateAsync(id);
-      setDeleteDialog((prev) => ({ ...prev, open: false }));
+      updateDialog(setDeleteDialog, session, { open: false });
     } catch {
-      setDeleteError("削除に失敗しました。もう一度お試しください。");
+      updateDialog(setDeleteDialog, session, {
+        error: "削除に失敗しました。もう一度お試しください。",
+      });
     }
   }
 
@@ -113,7 +125,7 @@ export function PresetPage() {
           <div className="flex items-center justify-between gap-2 rounded-xl bg-white p-4 shadow-[0_2px_8px_-2px_rgba(120,113,108,0.06)]">
             <p className="flex min-w-0 items-baseline gap-1">
               <span className="font-heading text-xl font-semibold tabular-nums">
-                {presets?.length ?? 0}
+                {presets ? presets.length : "—"}
               </span>
               <span className="font-heading text-base font-semibold text-[#78716C]">
                 / {PRESET_LIMIT}
@@ -124,7 +136,7 @@ export function PresetPage() {
               type="button"
               disabled={!presets || isFull}
               className="h-10 shrink-0 gap-1 rounded-full bg-[#0EA5E9] px-4 text-sm font-semibold text-white shadow-[0_4px_14px_rgba(14,165,233,0.25)] hover:bg-[#0284C7]"
-              onClick={() => openForm(null)}
+              onClick={() => openDialog(setFormDialog, null)}
             >
               <Plus className="size-4" />
               プリセットを追加
@@ -172,7 +184,7 @@ export function PresetPage() {
                       size="icon"
                       className="rounded-full text-[#78716C] hover:bg-[#F5EFEB]"
                       aria-label={`${preset.name}を編集`}
-                      onClick={() => openForm(preset)}
+                      onClick={() => openDialog(setFormDialog, preset)}
                     >
                       <Pencil className="size-4" />
                     </Button>
@@ -182,10 +194,7 @@ export function PresetPage() {
                       size="icon"
                       className="rounded-full text-[#78716C] hover:bg-[#ffdad6]/40 hover:text-[#ba1a1a]"
                       aria-label={`${preset.name}を削除`}
-                      onClick={() => {
-                        setDeleteError(null);
-                        setDeleteDialog({ open: true, preset });
-                      }}
+                      onClick={() => openDialog(setDeleteDialog, preset)}
                     >
                       <Trash2 className="size-4" />
                     </Button>
@@ -207,7 +216,7 @@ export function PresetPage() {
             : { name: "" }
         }
         isSubmitting={createPreset.isPending || updatePreset.isPending}
-        errorMessage={formError}
+        errorMessage={formDialog.error}
         onOpenChange={(open) => {
           if (!open) {
             setFormDialog((prev) => ({ ...prev, open: false }));
@@ -221,7 +230,7 @@ export function PresetPage() {
         open={deleteDialog.open && !isHelp}
         presetName={deleteDialog.preset?.name ?? ""}
         isSubmitting={deletePreset.isPending}
-        errorMessage={deleteError}
+        errorMessage={deleteDialog.error}
         onOpenChange={(open) => {
           if (!open) {
             setDeleteDialog((prev) => ({ ...prev, open: false }));

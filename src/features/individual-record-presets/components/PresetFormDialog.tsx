@@ -71,8 +71,7 @@ export function PresetFormDialog({
       setValue("amountMl", amountMl, { shouldValidate: true });
       setIsCalculated(true);
     } else if (isCalculated) {
-      // 入力途中の値で計算した結果は残さない。
-      // undefined にすると、欄を作り直すときに初期値へ戻るため、null を入れる
+      // 入力途中の値で計算した結果は残さない
       setValue("amountMl", null as unknown as number, { shouldValidate: true });
       setIsCalculated(false);
     }
@@ -199,7 +198,9 @@ export function PresetFormDialog({
             presets={[]}
             onPreset={() => {}}
             {...register("amountMl", {
-              setValueAs: setAmountValueAs,
+              // 空欄を undefined にすると、ヘルプから戻って欄を作り直すときに初期値へ戻るため、
+              // null で保持する
+              setValueAs: (value: unknown) => setAmountValueAs(value) ?? null,
               onChange: () => {
                 setIsCalculated(false);
               },
