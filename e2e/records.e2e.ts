@@ -6,6 +6,7 @@ import {
   addBowl,
   fillDateTimeMinutesAgo,
   main,
+  minutesSinceMidnight,
   openPage,
   statusMessage,
   textOf,
@@ -18,8 +19,9 @@ test("bowl cycle from start to end is added to today's total", async () => {
   await addBowl(page, baseUrl, "リビング");
 
   await openPage(page, `${baseUrl}/bowl-records`, "水皿交換");
-  // 終了の日時は開始より後にする必要があるため、開始は1時間前にする
-  await fillDateTimeMinutesAgo(page, 60);
+  // 終了の日時は開始より後にする必要があるため、開始は1時間前にする。
+  // 日をまたぐと前日にも按分されるため、0時台は今日の 0:00 にする
+  await fillDateTimeMinutesAgo(page, Math.min(60, await minutesSinceMidnight(page)));
   await page.getByRole("spinbutton", { name: "新しい容量" }).fill("250");
   await page.getByRole("button", { name: "記録を保存する" }).click();
   await expect.poll(textOf(statusMessage(page))).toContain("給水を開始しました。");

@@ -29,6 +29,7 @@ export type DailySummaryViewModel = {
 function buildViewModel(
   records: Awaited<ReturnType<typeof fetchSummaryRecords>>,
   now: Date,
+  fetchRange: { start: Date; end: Date },
 ): DailySummaryViewModel {
   const completedBowls = records.bowlRecords.flatMap((record) => {
     if (record.end_time == null || record.end_amount_ml == null) {
@@ -36,6 +37,8 @@ function buildViewModel(
     }
     return [
       {
+        bowl_id: record.bowl_id,
+        start_time: record.start_time,
         end_time: record.end_time,
         start_amount_ml: record.start_amount_ml,
         end_amount_ml: record.end_amount_ml,
@@ -43,13 +46,15 @@ function buildViewModel(
     ];
   });
 
-  const dailyAmounts = aggregateDailyAmounts(
+  const intakes = aggregateDailyAmounts(
     completedBowls,
     records.individualRecords.map((record) => ({
       recorded_at: record.recorded_at,
       amount_ml: record.amount_ml,
     })),
+    fetchRange,
   );
+  const dailyAmounts = new Map(Array.from(intakes, ([date, intake]) => [date, intake.totalMl]));
 
   const year = now.getFullYear();
   const month = now.getMonth() + 1;
@@ -79,7 +84,7 @@ export function useDailySummary(calendarYear: number, calendarMonth: number) {
         fromIso: fetchRange.start.toISOString(),
         toIso: fetchRange.end.toISOString(),
       });
-      return buildViewModel(records, now);
+      return buildViewModel(records, now, fetchRange);
     },
     placeholderData: keepPreviousData,
   });

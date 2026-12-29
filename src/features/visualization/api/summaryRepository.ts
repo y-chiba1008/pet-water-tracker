@@ -10,7 +10,8 @@ export type SummaryRecords = {
 
 /**
  * 指定期間の完了済み水皿記録と個別記録を取得する。
- * 水皿は end_time、個別は recorded_at で期間フィルタする。
+ * 水皿は期間と重なるもの（按分するため、期間の前に始まるものと後に終わるものも含む）、
+ * 個別は recorded_at が期間内のものを取得する。
  * 件数上限（max_rows）で欠けないよう、id のキーセット方式で全件を取得する。
  */
 export async function fetchSummaryRecords(range: {
@@ -23,8 +24,8 @@ export async function fetchSummaryRecords(range: {
         .from("bowl_records")
         .select("*")
         .not("end_time", "is", null)
-        .gte("end_time", range.fromIso)
-        .lte("end_time", range.toIso);
+        .lte("start_time", range.toIso)
+        .gte("end_time", range.fromIso);
       return (afterId ? query.gt("id", afterId) : query)
         .order("id", { ascending: true })
         .limit(PAGE_SIZE);

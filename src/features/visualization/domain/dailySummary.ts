@@ -1,4 +1,5 @@
 import {
+  addDays,
   eachDayOfInterval,
   endOfDay,
   endOfMonth,
@@ -18,7 +19,17 @@ export type DailyAmount = {
   amountMl: number;
 };
 
+/** 1日分の飲水量と、その内訳 */
+export type DailyIntake = {
+  /** 水皿 id ごとの按分後の量 */
+  bowlAmounts: Map<string, number>;
+  individualMl: number;
+  totalMl: number;
+};
+
 export type CompletedBowlRecordForSummary = {
+  bowl_id: string;
+  start_time: string;
   end_time: string;
   start_amount_ml: number;
   end_amount_ml: number;
@@ -35,30 +46,108 @@ export function toLocalDateKey(isoOrDate: string | Date): string {
 }
 
 /**
- * 水皿記録（終了日）と個別記録を日別に合算する。
- * 進行中サイクル（呼び出し側で除外）は含めない。
+ * 1サイクルの飲水量を、日付ごとの時間の割合で最大剰余法により分ける。日付の昇順で返す。
+ * 時間が0より長い日だけを返すため、ちょうど 0:00 に終わるサイクルは終了日を含めない。
+ * 開始と終了が同じ時刻なら、終了日に全量を計上する。
  * 終了容量が開始容量より大きい異常値は、水皿記録フォームの表示と同じく 0ml として扱う。
+ * range を指定すると、按分はサイクル全体で行ったうえで、期間内の日だけを返す。
+ */
+export function splitCycleByDay(
+  record: CompletedBowlRecordForSummary,
+  range?: { start: Date; end: Date },
+): DailyAmount[] {
+  const total = isAbnormal(record.start_amount_ml, record.end_amount_ml)
+    ? 0
+    : calcWaterAmount(record.start_amount_ml, record.end_amount_ml);
+  const start = new Date(record.start_time);
+  const end = new Date(record.end_time);
+  const cycleMs = end.getTime() - start.getTime();
+  if (cycleMs === 0) {
+    return toDailyAmounts([{ day: startOfDay(end), amountMl: total }], range);
+  }
+
+  const parts: { day: Date; amountMl: number; remainder: number }[] = [];
+  let day = startOfDay(start);
+  while (day < end) {
+    // 夏時間などで1日が24時間とは限らないため、日の長さは日付の境目どうしの差で求める
+    const nextDay = startOfDay(addDays(day, 1));
+    const dayMs =
+      Math.min(end.getTime(), nextDay.getTime()) - Math.max(start.getTime(), day.getTime());
+    // 浮動小数の誤差で同じ値の日に順位が付かないように、整数の商と余りで扱う
+    const scaled = total * dayMs;
+    const remainder = scaled % cycleMs;
+    parts.push({ day, amountMl: (scaled - remainder) / cycleMs, remainder });
+    day = nextDay;
+  }
+
+  const shortage = total - parts.reduce((sum, part) => sum + part.amountMl, 0);
+  // sort は安定なため、余りが同じ日は日付の早い順のまま残る
+  for (const part of parts.toSorted((a, b) => b.remainder - a.remainder).slice(0, shortage)) {
+    part.amountMl += 1;
+  }
+
+  return toDailyAmounts(parts, range);
+}
+
+/**
+ * 期間内の日だけを日付キーに変換する。開始日時の年の打ち間違いなどで日数が非常に多い記録でも
+ * 画面が固まらないように、時間のかかる日付の整形は期間内の日に限る。
+ */
+function toDailyAmounts(
+  parts: { day: Date; amountMl: number }[],
+  range?: { start: Date; end: Date },
+): DailyAmount[] {
+  const first = range ? startOfDay(range.start).getTime() : -Infinity;
+  const last = range ? range.end.getTime() : Infinity;
+  return parts
+    .filter(({ day }) => day.getTime() >= first && day.getTime() <= last)
+    .map(({ day, amountMl }) => ({ date: toLocalDateKey(day), amountMl }));
+}
+
+/**
+ * 日付ごとに、水皿ごとの量（按分後）と個別記録の量を集計する。合計はこれらの和とする。
+ * 期間の外の日には一部のサイクルの値しか入らないため、結果に含めない。
+ * 進行中サイクル（呼び出し側で除外）は含めない。
  */
 export function aggregateDailyAmounts(
   bowlRecords: CompletedBowlRecordForSummary[],
   individualRecords: IndividualRecordForSummary[],
-): Map<string, number> {
-  const totals = new Map<string, number>();
+  range: { start: Date; end: Date },
+): Map<string, DailyIntake> {
+  const firstKey = toLocalDateKey(range.start);
+  const lastKey = toLocalDateKey(range.end);
+  const intakes = new Map<string, DailyIntake>();
+
+  const intakeOf = (date: string): DailyIntake => {
+    const intake = intakes.get(date) ?? {
+      bowlAmounts: new Map<string, number>(),
+      individualMl: 0,
+      totalMl: 0,
+    };
+    intakes.set(date, intake);
+    return intake;
+  };
 
   for (const record of bowlRecords) {
-    const key = toLocalDateKey(record.end_time);
-    const amount = isAbnormal(record.start_amount_ml, record.end_amount_ml)
-      ? 0
-      : calcWaterAmount(record.start_amount_ml, record.end_amount_ml);
-    totals.set(key, (totals.get(key) ?? 0) + amount);
+    for (const { date, amountMl } of splitCycleByDay(record, range)) {
+      const intake = intakeOf(date);
+      intake.bowlAmounts.set(
+        record.bowl_id,
+        (intake.bowlAmounts.get(record.bowl_id) ?? 0) + amountMl,
+      );
+      intake.totalMl += amountMl;
+    }
   }
 
   for (const record of individualRecords) {
-    const key = toLocalDateKey(record.recorded_at);
-    totals.set(key, (totals.get(key) ?? 0) + record.amount_ml);
+    const date = toLocalDateKey(record.recorded_at);
+    if (date < firstKey || date > lastKey) continue;
+    const intake = intakeOf(date);
+    intake.individualMl += record.amount_ml;
+    intake.totalMl += record.amount_ml;
   }
 
-  return totals;
+  return intakes;
 }
 
 /** 指定期間の全日について日別合計を並べる（記録なしは 0） */
