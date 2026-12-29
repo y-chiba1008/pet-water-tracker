@@ -18,6 +18,11 @@ colors:
   on-primary: "#FFFFFF"
   accent-cyan: "#38BDF8"
   accent-terracotta: "#EA580C"
+  breakdown-bowl-1: "#0284C7"
+  breakdown-bowl-2: "#7C3AED"
+  breakdown-bowl-3: "#059669"
+  breakdown-bowl-other: "#A8A29E"
+  breakdown-individual: "#EA580C"
   preset: "#eaeef4"
   preset-hover: "#e4e8ee"
   warning: "#F59E0B"
@@ -90,12 +95,22 @@ The palette balances hydration clarity (crisp sky & cyan water tones) against do
 - **Primary Deep (`#006591`):** The active bottom navigation item, icons in the bowl management screens, and the avatar fallback.
 - **Primary Soft (`#E0F2FE`):** Backgrounds for water badges, icon circles, and the intake preview.
 - **Calming Cyan (`#38BDF8`):** The graph gradient, legend dot, and the pulse of the active status dot.
-- **Warm Terracotta (`#EA580C`):** A small accent only: the remaining-amount icon, the monthly average icon, Sundays, and the required mark in the bowl name field.
+- **Warm Terracotta (`#EA580C`):** A small accent: the remaining-amount icon, the monthly average icon, Sundays, and the required mark in the bowl name field. The one larger use is the individual-record series in the intake breakdown (see Intake Breakdown Colors).
 - **Neutral (`#292524` / `#78716C` / `#A8A29E`):** Main text, secondary text, and faint text (placeholders, disabled controls, unrecorded days).
 - **Danger (`#ba1a1a`):** Destructive buttons, logout, and required marks. Hover state is `#93000a`, soft background is `#ffdad6`. Error text uses the shadcn `text-destructive` token.
 - **Warning (`#F59E0B` on `#FEF3C7`):** The intake preview while the entered amount is abnormal.
 
 These colors are written as Tailwind arbitrary values (e.g., `bg-[#0EA5E9]`). The shadcn theme variables in `src/index.css` remain the default grayscale, so `bg-primary` is not Hydration Blue.
+
+### Intake Breakdown Colors (v2)
+
+Used where intake is split by source: the stacked bar chart, and the breakdown bar, legend, and row icons of the daily record list.
+
+- **Bowls:** `#0284C7`, `#7C3AED`, `#059669`, assigned to the existing (not deleted) bowls in registration order.
+- **Other bowls (`#A8A29E`):** The fourth and later bowls and deleted bowls, combined as "その他の水皿" in the chart. Their row icons use `#78716C`.
+- **Individual records (`#EA580C`):** Always on top of the bowls in a stacked bar.
+
+Do not add more bowl hues. With individual records, every pair stays distinguishable with typical color vision and under protanopia and deuteranopia. Under tritanopia, the first and third bowl colors look almost the same. Color is never the only cue: show the bowl name in the legend, the tooltip, or the row.
 
 ### Background & Surface Hierarchy
 
@@ -194,7 +209,7 @@ Cards and inputs have no border; separate them with background color and shadow.
 
 ### 4. Validation Errors
 
-- Show input errors (such as `終了容量 > 開始容量` or an inconsistent time) as small red text (`text-destructive`) directly below the field, not as a separate banner.
+- Show input errors (such as `終了容量 > 開始容量` or an inconsistent time) as small red text (`text-destructive`) directly below the field, not as a separate banner. The exception (v2) is an error that involves more than one field in the record edit dialog (start after end, or overlapping periods): show it once, below the fields and above the save button.
 - While the entered amount is abnormal, the intake preview box switches to background `#FEF3C7` with the value in `#F59E0B`.
 
 ### 5. Hydration Calendar Cell
