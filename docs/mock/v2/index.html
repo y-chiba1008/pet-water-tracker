@@ -529,6 +529,10 @@ function cycleCheck(c, v) {
   return e;
 }
 
+const calcError = (mass, pct) => (mass !== "" && (+mass < 1 || +mass > 1000) ? "内容量は1〜1000gで入力してください。" : "")
+  || (pct !== "" && (+pct < 0 || +pct > 100) ? "水分の割合は0〜100%で入力してください。" : "")
+  || ([mass, pct].some(x => x !== "" && Math.abs(+x * 10 - Math.round(+x * 10)) > 1e-9) ? "小数第1位まで入力してください。" : "");
+
 function dialog() {
   const d = S.dlg; if (!d) return "";
   let body = "";
@@ -559,9 +563,7 @@ function dialog() {
     const {name, ml, mass, pct} = d.v;
     const nameErr = d.touched && !name.trim() ? "名前を入力してください。" : name.length > 20 ? "20文字以内で入力してください。" : "";
     const mlErr = ml !== "" && (+ml < 1 || +ml > 500 || !Number.isInteger(+ml)) ? (+ml < 1 ? "1ml以上で入力してください。" : +ml > 500 ? "500ml以下で入力してください。" : "整数で入力してください。") : "";
-    const calcErr = (mass !== "" && (+mass < 1 || +mass > 1000) ? "内容量は1〜1000gで入力してください。" : "")
-      || (pct !== "" && (+pct < 0 || +pct > 100) ? "水分の割合は0〜100%で入力してください。" : "")
-      || ([mass, pct].some(x => x !== "" && Math.abs(+x * 10 - Math.round(+x * 10)) > 1e-9) ? "小数第1位まで入力してください。" : "");
+    const calcErr = calcError(mass, pct);
     body = `${dialogHead(d.id?"pencil":"plus", d.id?"プリセットの編集":"プリセットを追加")}<form class="col" style="gap:16px" data-form="preset">
       <div class="field"><label class="label" for="d-name">名前 <span class="req">*</span></label><div class="box text"><input id="d-name" value="${esc(name)}" placeholder="例: ちゅーる"></div>${nameErr?`<p class="err">${nameErr}</p>`:`<p class="sm muted">20文字まで</p>`}</div>
       <div class="col" style="background:var(--cell);border-radius:14px;padding:12px"><p class="row" style="font-weight:600;gap:6px">${icon("calculator")}内容量と水分の割合から計算<button type="button" class="icon-btn help" data-act="help" aria-label="内容量と水分の割合の調べ方">${icon("circle-question-mark")}</button></p>
@@ -663,10 +665,18 @@ document.addEventListener("input", e => {
   const id = e.target.id; if (!slot(id)) return;
   setVal(id, e.target.value);
   if (id === "d-name") S.dlg.touched = true;
+  if (id === "d-pml") S.dlg.v.auto = false;
   if (id === "d-mass" || id === "d-pct") {
     const {mass, pct} = S.dlg.v;
-    // 小数の誤差を避けるため、10倍した整数で計算する
-    if (mass !== "" && pct !== "" && +mass >= 1 && +mass <= 1000 && +pct >= 0 && +pct <= 100) $("#d-pml").value = S.dlg.v.ml = Math.round(Math.round(mass*10) * Math.round(pct*10) / 10000);
+    if (mass !== "" && pct !== "" && !calcError(mass, pct)) {
+      // 小数の誤差を避けるため、10倍した整数で計算する
+      $("#d-pml").value = S.dlg.v.ml = Math.round(Math.round(mass*10) * Math.round(pct*10) / 10000);
+      S.dlg.v.auto = true;
+    } else if (S.dlg.v.auto) {
+      // 入力途中の値で計算した結果は残さない
+      $("#d-pml").value = S.dlg.v.ml = "";
+      S.dlg.v.auto = false;
+    }
   }
   e.target.form.querySelector("[type=submit]").disabled = false;
 });
