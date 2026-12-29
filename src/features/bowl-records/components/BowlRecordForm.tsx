@@ -1,6 +1,7 @@
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { format } from "date-fns";
 import { CupSoda } from "lucide-react";
 import {
   calcWaterAmount,
@@ -44,6 +45,10 @@ type BowlRecordFormProps = {
   previousRecordedAt: string | null;
   isSubmitting: boolean;
   errorMessage: string | null;
+  /** 「前回の記録」の枠に置く操作のメニュー */
+  statusMenu: ReactNode;
+  /** 待機中の場合の前回の記録。無ければ null */
+  lastCompleted: BowlRecord | null;
   onSubmitNoActiveCycle: (values: NoActiveCycleFormValues) => Promise<void>;
   onSubmitActiveCycle: (values: ActiveCycleFormValues) => Promise<void>;
 };
@@ -54,6 +59,8 @@ export function BowlRecordForm({
   previousRecordedAt,
   isSubmitting,
   errorMessage,
+  statusMenu,
+  lastCompleted,
   onSubmitNoActiveCycle,
   onSubmitActiveCycle,
 }: BowlRecordFormProps) {
@@ -64,6 +71,8 @@ export function BowlRecordForm({
         previousRecordedAt={previousRecordedAt}
         isSubmitting={isSubmitting}
         errorMessage={errorMessage}
+        statusMenu={statusMenu}
+        lastCompleted={lastCompleted}
         onSubmit={onSubmitNoActiveCycle}
       />
     );
@@ -75,6 +84,7 @@ export function BowlRecordForm({
       current={formState.current}
       isSubmitting={isSubmitting}
       errorMessage={errorMessage}
+      statusMenu={statusMenu}
       onSubmit={onSubmitActiveCycle}
     />
   );
@@ -84,6 +94,8 @@ type NoActiveCycleFormProps = {
   previousRecordedAt: string | null;
   isSubmitting: boolean;
   errorMessage: string | null;
+  statusMenu: ReactNode;
+  lastCompleted: BowlRecord | null;
   onSubmit: (values: NoActiveCycleFormValues) => Promise<void>;
 };
 
@@ -91,6 +103,8 @@ function NoActiveCycleForm({
   previousRecordedAt,
   isSubmitting,
   errorMessage,
+  statusMenu,
+  lastCompleted,
   onSubmit,
 }: NoActiveCycleFormProps) {
   const schema = useMemo(
@@ -130,7 +144,7 @@ function NoActiveCycleForm({
         })(event);
       }}
     >
-      <StatusBanner mode="waiting" />
+      <StatusBanner mode="waiting" lastCompleted={lastCompleted} menu={statusMenu} />
 
       <DateTimeField
         id="bowl-record-start-time"
@@ -172,10 +186,17 @@ type ActiveCycleFormProps = {
   current: BowlRecord;
   isSubmitting: boolean;
   errorMessage: string | null;
+  statusMenu: ReactNode;
   onSubmit: (values: ActiveCycleFormValues) => Promise<void>;
 };
 
-function ActiveCycleForm({ current, isSubmitting, errorMessage, onSubmit }: ActiveCycleFormProps) {
+function ActiveCycleForm({
+  current,
+  isSubmitting,
+  errorMessage,
+  statusMenu,
+  onSubmit,
+}: ActiveCycleFormProps) {
   const schema = useMemo(
     () =>
       createActiveCycleFormSchema({
@@ -230,6 +251,7 @@ function ActiveCycleForm({ current, isSubmitting, errorMessage, onSubmit }: Acti
         mode="active"
         startTime={current.start_time}
         startAmountMl={current.start_amount_ml}
+        menu={statusMenu}
       />
 
       <DateTimeField
@@ -308,8 +330,8 @@ function ActiveCycleForm({ current, isSubmitting, errorMessage, onSubmit }: Acti
 }
 
 type StatusBannerProps =
-  | { mode: "waiting" }
-  | { mode: "active"; startTime: string; startAmountMl: number };
+  | { mode: "waiting"; lastCompleted: BowlRecord | null; menu: ReactNode }
+  | { mode: "active"; startTime: string; startAmountMl: number; menu: ReactNode };
 
 function StatusBanner(props: StatusBannerProps) {
   if (props.mode === "waiting") {
@@ -326,16 +348,21 @@ function StatusBanner(props: StatusBannerProps) {
                 待機中
               </span>
             </div>
-            <p className="mt-0.5 text-sm text-[#78716C]">新しい給水を開始します。</p>
+            <p className="mt-0.5 text-sm text-[#78716C] tabular-nums">
+              {props.lastCompleted?.end_time
+                ? `${format(new Date(props.lastCompleted.end_time), "M/d HH:mm")} に終了（残り ${props.lastCompleted.end_amount_ml}ml）`
+                : "新しい給水を開始します。"}
+            </p>
           </div>
         </div>
+        {props.menu}
       </div>
     );
   }
 
   return (
-    <div className="flex items-center justify-between rounded-xl bg-[#F5EFEB] p-4">
-      <div className="flex min-w-0 items-center gap-2">
+    <div className="flex items-center justify-between gap-2 rounded-xl bg-[#F5EFEB] p-4">
+      <div className="flex min-w-0 flex-1 items-center gap-2">
         <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#E0F2FE] text-[#0284C7]">
           <CupSoda className="size-5" strokeWidth={2} />
         </div>
@@ -361,6 +388,7 @@ function StatusBanner(props: StatusBannerProps) {
         <span className="block text-xs text-[#78716C]">経過</span>
         <ElapsedLabel startTime={props.startTime} />
       </div>
+      {props.menu}
     </div>
   );
 }

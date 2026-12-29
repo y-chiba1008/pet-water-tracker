@@ -1,6 +1,13 @@
 import { z } from "zod";
 import { truncateToMinute } from "@/shared/lib/dateTime";
 
+/** 量の入力欄の固定の加算ボタン */
+export const INDIVIDUAL_AMOUNT_PRESETS = [
+  { label: "+10ml", value: 10 },
+  { label: "+20ml", value: 20 },
+  { label: "+50ml", value: 50 },
+] as const;
+
 const amountField = z
   .number({ error: "飲水量を入力してください。" })
   .int("整数で入力してください。")
@@ -23,6 +30,8 @@ export type IndividualRecordFormValues = z.infer<typeof baseSchema>;
 
 type SchemaOptions = {
   now?: Date;
+  /** 修正の場合の、編集前の日時の入力値。変更していなければ、未来の日時の検査をしない */
+  originalRecordedAt?: string;
 };
 
 /**
@@ -33,6 +42,7 @@ export function createIndividualRecordFormSchema(options: SchemaOptions = {}) {
   return baseSchema.extend({
     recordedAt: recordedAtField.refine(
       (value) => {
+        if (value === options.originalRecordedAt) return true;
         const recorded = truncateToMinute(new Date(value));
         if (Number.isNaN(recorded.getTime())) return true;
         const now = truncateToMinute(options.now ?? new Date());

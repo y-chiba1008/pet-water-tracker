@@ -1,6 +1,6 @@
 import { format, parseISO } from "date-fns";
 import { ja } from "date-fns/locale";
-import { CupSoda, Droplet } from "lucide-react";
+import { CupSoda, Droplet, Pencil } from "lucide-react";
 import {
   BOWL_SLOT_COLORS,
   INDIVIDUAL_COLOR,
@@ -18,12 +18,19 @@ type DayRecordListProps = {
   /** 選択中の日（yyyy-MM-dd） */
   date: string;
   records: DayRecords;
+  onSelectBowlRecord: (id: string) => void;
+  onSelectIndividualRecord: (item: DayIndividualItem) => void;
 };
 
-const ROW_CLASS = "flex min-h-14 items-center gap-3 border-t border-[#F5EFEB] px-4 py-3";
+const ROW_CLASS =
+  "flex min-h-14 w-full items-center gap-3 border-t border-[#F5EFEB] px-4 py-3 text-left hover:bg-[#fff8f5]";
 
 function formatPeriodEdge(iso: string): string {
   return format(new Date(iso), "M/d HH:mm");
+}
+
+function EditIcon() {
+  return <Pencil className="size-4 shrink-0 text-[#A8A29E]" aria-hidden="true" />;
 }
 
 function Amount({ amountMl }: { amountMl: number }) {
@@ -80,54 +87,71 @@ function BreakdownSummary({ records }: { records: DayRecords }) {
   );
 }
 
-function BowlRow({ item }: { item: DayBowlItem }) {
+function BowlRow({ item, onSelect }: { item: DayBowlItem; onSelect: () => void }) {
   const color = BOWL_SLOT_COLORS[item.bowlSlot];
 
   return (
-    <li className={ROW_CLASS}>
-      <span
-        className="flex size-8 shrink-0 items-center justify-center rounded-full"
-        style={{
-          backgroundColor: `color-mix(in srgb, ${color} 14%, #FFFFFF)`,
-          // 「その他の水皿」の色はアイコンには薄いため、濃い灰色にする
-          color: item.bowlSlot === OTHER_BOWL_SLOT ? "#78716C" : color,
-        }}
-      >
-        <Droplet className="size-[18px]" strokeWidth={1.75} aria-hidden="true" />
-      </span>
-      <div className="min-w-0 flex-1 text-xs leading-[18px] text-[#78716C] tabular-nums">
-        <p className="truncate text-sm leading-5 font-semibold text-[#292524]">{item.bowlName}</p>
-        <p>
-          {formatPeriodEdge(item.startTime)}〜{formatPeriodEdge(item.endTime)}
-        </p>
-        <p>
-          {item.startAmountMl}ml → {item.endAmountMl}ml
-          {item.dayAmountMl === item.cycleAmountMl
-            ? null
-            : `（全体 ${item.cycleAmountMl}ml のうち）`}
-        </p>
-      </div>
-      <Amount amountMl={item.dayAmountMl} />
+    <li>
+      <button type="button" className={ROW_CLASS} onClick={onSelect}>
+        <span
+          className="flex size-8 shrink-0 items-center justify-center rounded-full"
+          style={{
+            backgroundColor: `color-mix(in srgb, ${color} 14%, #FFFFFF)`,
+            // 「その他の水皿」の色はアイコンには薄いため、濃い灰色にする
+            color: item.bowlSlot === OTHER_BOWL_SLOT ? "#78716C" : color,
+          }}
+        >
+          <Droplet className="size-[18px]" strokeWidth={1.75} aria-hidden="true" />
+        </span>
+        <span className="block min-w-0 flex-1 text-xs leading-[18px] text-[#78716C] tabular-nums">
+          <span className="block truncate text-sm leading-5 font-semibold text-[#292524]">
+            {item.bowlName}
+          </span>
+          <span className="block">
+            {formatPeriodEdge(item.startTime)}〜{formatPeriodEdge(item.endTime)}
+          </span>
+          <span className="block">
+            {item.startAmountMl}ml → {item.endAmountMl}ml
+            {item.dayAmountMl === item.cycleAmountMl
+              ? null
+              : `（全体 ${item.cycleAmountMl}ml のうち）`}
+          </span>
+        </span>
+        <Amount amountMl={item.dayAmountMl} />
+        <EditIcon />
+      </button>
     </li>
   );
 }
 
-function IndividualRow({ item }: { item: DayIndividualItem }) {
+function IndividualRow({ item, onSelect }: { item: DayIndividualItem; onSelect: () => void }) {
   return (
-    <li className={ROW_CLASS}>
-      <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#fff0e8] text-[#EA580C]">
-        <CupSoda className="size-[18px]" strokeWidth={1.75} aria-hidden="true" />
-      </span>
-      <div className="min-w-0 flex-1 tabular-nums">
-        <p className="font-semibold text-[#292524]">{formatClockTime(item.recordedAt)}</p>
-        <p className="truncate text-xs leading-[18px] text-[#78716C]">{item.userName}</p>
-      </div>
-      <Amount amountMl={item.amountMl} />
+    <li>
+      <button type="button" className={ROW_CLASS} onClick={onSelect}>
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#fff0e8] text-[#EA580C]">
+          <CupSoda className="size-[18px]" strokeWidth={1.75} aria-hidden="true" />
+        </span>
+        <span className="block min-w-0 flex-1 tabular-nums">
+          <span className="block font-semibold text-[#292524]">
+            {formatClockTime(item.recordedAt)}
+          </span>
+          <span className="block truncate text-xs leading-[18px] text-[#78716C]">
+            {item.userName}
+          </span>
+        </span>
+        <Amount amountMl={item.amountMl} />
+        <EditIcon />
+      </button>
     </li>
   );
 }
 
-export function DayRecordList({ date, records }: DayRecordListProps) {
+export function DayRecordList({
+  date,
+  records,
+  onSelectBowlRecord,
+  onSelectIndividualRecord,
+}: DayRecordListProps) {
   const { totalMl, bowlItems, individualItems } = records;
   const isEmpty = bowlItems.length === 0 && individualItems.length === 0;
   const heading = format(parseISO(date), "M月d日（E）", { locale: ja });
@@ -154,10 +178,14 @@ export function DayRecordList({ date, records }: DayRecordListProps) {
       ) : (
         <ul>
           {bowlItems.map((item) => (
-            <BowlRow key={item.id} item={item} />
+            <BowlRow key={item.id} item={item} onSelect={() => onSelectBowlRecord(item.id)} />
           ))}
           {individualItems.map((item) => (
-            <IndividualRow key={item.id} item={item} />
+            <IndividualRow
+              key={item.id}
+              item={item}
+              onSelect={() => onSelectIndividualRecord(item)}
+            />
           ))}
         </ul>
       )}

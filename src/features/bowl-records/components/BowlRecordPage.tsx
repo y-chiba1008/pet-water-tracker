@@ -1,7 +1,13 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
 import { BowlRecordForm } from "@/features/bowl-records/components/BowlRecordForm";
 import { BowlSelector } from "@/features/bowl-records/components/BowlSelector";
+import {
+  ExchangeActionDialog,
+  type ExchangeActionTarget,
+} from "@/features/bowl-records/components/ExchangeActionDialog";
+import { PreviousRecordMenu } from "@/features/bowl-records/components/PreviousRecordMenu";
+import { getPreviousRecordActions } from "@/features/bowl-records/domain/recordActions";
 import {
   useActiveCycles,
   useLatestCompletedCycle,
@@ -25,6 +31,8 @@ import { useBowls } from "@/features/bowls/hooks/useBowls";
 import { AppShell } from "@/shared/components/AppShell";
 import { useRestoreFocus } from "@/shared/hooks/useRestoreFocus";
 import { FetchErrorMessage, LoadingMessage } from "@/shared/components/QueryStatusMessage";
+import { SuccessToast } from "@/shared/components/SuccessToast";
+import { useSuccessMessage } from "@/shared/hooks/useSuccessMessage";
 import { Button } from "@/components/ui/button";
 
 export function BowlRecordPage() {
@@ -52,21 +60,12 @@ export function BowlRecordPage() {
 
   const [selectedBowlId, setSelectedBowlId] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!successMessage) {
-      return;
-    }
-
-    const timer = window.setTimeout(() => {
-      setSuccessMessage(null);
-    }, 2500);
-
-    return () => {
-      window.clearTimeout(timer);
-    };
-  }, [successMessage]);
+  const [successMessage, setSuccessMessage] = useSuccessMessage();
+  // 「前回の記録」のメニューで選んだ操作
+  const [actionTarget, setActionTarget] = useState<ExchangeActionTarget | null>(null);
+  // 修正や取り消しの後は、入力中のフォームを初期化する
+  const [formVersion, setFormVersion] = useState(0);
+  const menuTriggerRef = useRef<HTMLButtonElement>(null);
 
   const activeCyclesByBowlId = useMemo(() => {
     const map = new Map(activeCycles.map((record) => [record.bowl_id, record] as const));
@@ -80,18 +79,29 @@ export function BowlRecordPage() {
 
   const activeCycle = effectiveBowlId ? (activeCyclesByBowlId.get(effectiveBowlId) ?? null) : null;
 
-  // 前回時刻との前後の検証に使うため、取得中・失敗中はフォームの部分だけを取得状況の表示に差し替える
+  // 前回時刻との前後の検証と、「前回の記録」の操作の出し分けに使う
   const {
-    data: latestCompleted = null,
+    data: latestCompleted,
     isLoading: latestLoading,
     isError: latestError,
     refetch: refetchLatest,
     isFetching: latestFetching,
-  } = useLatestCompletedCycle(effectiveBowlId && !activeCycle ? effectiveBowlId : null);
+  } = useLatestCompletedCycle(effectiveBowlId);
+
+  // 設置中の入力は前回の記録を使わないため、取得状況にかかわらず表示する
+  const waitingForLatest = !activeCycle && latestLoading;
+  const latestFailed = !activeCycle && latestError;
+  const lastCompleted = latestCompleted ?? null;
+  // 設置中で取り直し中や取得失敗の場合、手元の前回の記録は古いことがあるため、つながりは不明とする
+  const isLatestStale = Boolean(activeCycle) && (latestFetching || latestError);
+  const menuActions = getPreviousRecordActions(
+    activeCycle,
+    isLatestStale ? undefined : latestCompleted,
+  );
 
   const previousRecordedAt = activeCycle
     ? activeCycle.start_time
-    : (latestCompleted?.end_time ?? null);
+    : (lastCompleted?.end_time ?? null);
 
   const formState: BowlFormState | null = effectiveBowlId
     ? activeCycle
@@ -147,6 +157,7 @@ export function BowlRecordPage() {
       if (values.startAmountMl === undefined) {
         await updateEnd.mutateAsync({
           id: activeCycle.id,
+          expectedUpdatedAt: activeCycle.updated_at,
           endTime: recordedAtIso,
           endAmountMl: values.endAmountMl,
         });
@@ -157,6 +168,7 @@ export function BowlRecordPage() {
 
       await completeAndStart.mutateAsync({
         activeRecordId: activeCycle.id,
+        expectedUpdatedAt: activeCycle.updated_at,
         endTime: recordedAtIso,
         endAmountMl: values.endAmountMl,
         startTime: recordedAtIso,
@@ -167,6 +179,19 @@ export function BowlRecordPage() {
     } catch (error) {
       handleSaveError(error);
     }
+  }
+
+  function finishAction(message: string) {
+    setActionTarget(null);
+    setFormError(null);
+    setFormVersion((version) => version + 1);
+    restoreFocusToFormArea();
+    setSuccessMessage(message);
+  }
+
+  /** ダイアログを閉じた後は、開いたメニューのボタンへ戻す。無くなっていればフォームの領域へ戻す */
+  function focusAfterDialog() {
+    (menuTriggerRef.current ?? formAreaRef.current)?.focus();
   }
 
   return (
@@ -216,8 +241,8 @@ export function BowlRecordPage() {
 
             {/* フォーカスの復帰先なので、前回記録の取得状況にかかわらず常に残す */}
             <div ref={formAreaRef} tabIndex={-1} className="outline-none">
-              {latestLoading ? <LoadingMessage /> : null}
-              {!latestLoading && latestError ? (
+              {waitingForLatest ? <LoadingMessage /> : null}
+              {!waitingForLatest && latestFailed ? (
                 <FetchErrorMessage
                   message="前回の記録の取得に失敗しました。もう一度お試しください。"
                   isRetrying={latestFetching}
@@ -226,13 +251,30 @@ export function BowlRecordPage() {
                   }}
                 />
               ) : null}
-              {!latestLoading && !latestError ? (
+              {!waitingForLatest && !latestFailed ? (
                 <BowlRecordForm
                   formState={formState}
-                  bowlKey={`${effectiveBowlId}:${formState.mode}:${activeCycle?.id ?? "none"}`}
+                  bowlKey={`${effectiveBowlId}:${formState.mode}:${activeCycle?.id ?? "none"}:${formVersion}`}
                   previousRecordedAt={previousRecordedAt}
                   isSubmitting={isSubmitting}
                   errorMessage={formError}
+                  lastCompleted={lastCompleted}
+                  statusMenu={
+                    menuActions.length > 0 ? (
+                      <PreviousRecordMenu
+                        ref={menuTriggerRef}
+                        actions={menuActions}
+                        onSelect={(action) => {
+                          // 取り消しの対象は、設置中の記録。終了の取り消しは、直前の終了済みの記録
+                          const record = activeCycle ?? lastCompleted;
+                          if (!record) return;
+                          setFormError(null);
+                          setSuccessMessage(null);
+                          setActionTarget({ action, record });
+                        }}
+                      />
+                    ) : null
+                  }
                   onSubmitNoActiveCycle={handleNoActiveCycleSubmit}
                   onSubmitActiveCycle={handleActiveCycleSubmit}
                 />
@@ -241,17 +283,17 @@ export function BowlRecordPage() {
           </>
         ) : null}
 
-        {/* ライブリージョンは常に描画し、中身だけを差し替えて読み上げさせる */}
-        <output aria-live="polite" className="fixed bottom-20 left-1/2 z-50 -translate-x-1/2">
-          {successMessage ? (
-            <span className="flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm text-[#292524] shadow-xl">
-              <span aria-hidden="true" className="font-medium text-[#0284C7]">
-                ✓
-              </span>
-              {successMessage}
-            </span>
-          ) : null}
-        </output>
+        {/* フォームの中に置くと、ダイアログの送信がフォームにも伝わるため、外に置く */}
+        {actionTarget ? (
+          <ExchangeActionDialog
+            target={actionTarget}
+            onClose={() => setActionTarget(null)}
+            onCloseAutoFocus={focusAfterDialog}
+            onDone={finishAction}
+          />
+        ) : null}
+
+        <SuccessToast message={successMessage} />
       </div>
     </AppShell>
   );

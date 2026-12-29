@@ -15,6 +15,14 @@ vi.mock("@/shared/components/AppShell", () => ({
   AppShell: ({ children }: { children: ReactNode }) => <div>{children}</div>,
 }));
 
+// ダイアログは Supabase を読み込むため、この画面のテストでは差し替える
+vi.mock("@/features/bowl-records/components/BowlRecordEditDialog", () => ({
+  BowlRecordEditDialog: () => null,
+}));
+vi.mock("@/features/individual-records/components/IndividualRecordEditDialog", () => ({
+  IndividualRecordEditDialog: () => null,
+}));
+
 vi.mock("@/features/bowls/hooks/useBowls", () => ({
   useBowls: vi.fn<typeof useBowls>(),
 }));

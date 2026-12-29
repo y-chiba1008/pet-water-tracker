@@ -10,7 +10,10 @@ import {
 } from "@/features/bowl-records/hooks/useActiveCycle";
 import {
   useCompleteCycleAndStartNext,
+  useDeleteBowlRecord,
   useInsertStartRecord,
+  useReopenBowlRecord,
+  useUndoBowlExchange,
   useUpdateEndRecord,
 } from "@/features/bowl-records/hooks/useBowlRecordMutations";
 import { BowlRecordConflictError } from "@/features/bowl-records/lib/bowlRecordErrors";
@@ -25,6 +28,11 @@ vi.mock("@/features/bowls/hooks/useBowls", () => ({
   useBowls: vi.fn<typeof useBowls>(),
 }));
 
+// ダイアログの中身は Supabase を読み込むため、差し替える
+vi.mock("@/features/bowl-records/components/BowlRecordEditDialog", () => ({
+  BowlRecordEditDialog: () => null,
+}));
+
 vi.mock("@/features/bowl-records/hooks/useActiveCycle", () => ({
   useActiveCycles: vi.fn<typeof useActiveCycles>(),
   useLatestCompletedCycle: vi.fn<typeof useLatestCompletedCycle>(),
@@ -34,6 +42,9 @@ vi.mock("@/features/bowl-records/hooks/useBowlRecordMutations", () => ({
   useInsertStartRecord: vi.fn<typeof useInsertStartRecord>(),
   useUpdateEndRecord: vi.fn<typeof useUpdateEndRecord>(),
   useCompleteCycleAndStartNext: vi.fn<typeof useCompleteCycleAndStartNext>(),
+  useDeleteBowlRecord: vi.fn<typeof useDeleteBowlRecord>(),
+  useUndoBowlExchange: vi.fn<typeof useUndoBowlExchange>(),
+  useReopenBowlRecord: vi.fn<typeof useReopenBowlRecord>(),
 }));
 
 const mockedUseBowls = vi.mocked(useBowls);
@@ -218,5 +229,113 @@ describe("BowlRecordPage error UI", () => {
         "保存に失敗しました。もう一度お試しください。",
       );
     });
+  });
+});
+
+describe("BowlRecordPage previous record actions", () => {
+  beforeEach(() => {
+    mockedUseInsertStartRecord.mockReturnValue(idleMutation());
+    mockedUseUpdateEndRecord.mockReturnValue(idleMutation());
+    mockedUseCompleteCycleAndStartNext.mockReturnValue(idleMutation());
+    vi.mocked(useDeleteBowlRecord).mockReturnValue(idleMutation());
+    vi.mocked(useUndoBowlExchange).mockReturnValue(idleMutation());
+    mockedUseBowls.mockReturnValue(
+      asHookResult({
+        data: [{ id: "bowl-1", name: "リビング", is_active: true }],
+        isLoading: false,
+        isError: false,
+        isFetching: false,
+      }),
+    );
+    mockedUseActiveCycles.mockReturnValue(
+      asHookResult({ data: [], isLoading: false, isError: false, isFetching: false }),
+    );
+    mockedUseLatestCompletedCycle.mockReturnValue(
+      asHookResult({
+        data: {
+          id: "record-1",
+          bowl_id: "bowl-1",
+          end_time: "2026-01-05T10:00:00+00:00",
+          end_amount_ml: 80,
+          updated_at: "2026-01-05T10:00:00+00:00",
+        },
+        isLoading: false,
+        isError: false,
+      }),
+    );
+  });
+
+  it.each([
+    [new BowlRecordConflictError(), "ほかの人が先に記録を変更しました。", true],
+    [new Error("network"), "保存に失敗しました。もう一度お試しください。", false],
+  ])("shows the failure of reopening in the dialog", async (error, message, disabled) => {
+    const user = userEvent.setup();
+    const mutateAsync = vi.fn<() => Promise<void>>().mockRejectedValue(error);
+    vi.mocked(useReopenBowlRecord).mockReturnValue(asHookResult({ mutateAsync, isPending: false }));
+
+    render(<BowlRecordPage />);
+    await user.click(screen.getByRole("button", { name: "前回の記録の操作" }));
+    await user.click(screen.getByRole("menuitem", { name: "終了を取り消す" }));
+    await user.click(screen.getByRole("button", { name: "終了を取り消す" }));
+
+    expect(mutateAsync).toHaveBeenCalledWith({
+      id: "record-1",
+      expectedUpdatedAt: "2026-01-05T10:00:00+00:00",
+    });
+    expect(await screen.findByRole("alert")).toHaveTextContent(message);
+    expect(screen.getByRole("button", { name: "終了を取り消す" })).toHaveProperty(
+      "disabled",
+      disabled,
+    );
+    expect(screen.queryByText("給水の終了を取り消しました。")).toBeNull();
+  });
+});
+
+describe("BowlRecordPage の設置中の記録のメニュー", () => {
+  const active = {
+    id: "record-2",
+    bowl_id: "bowl-1",
+    start_time: "2026-01-05T10:00:00+00:00",
+    start_amount_ml: 200,
+    end_time: null,
+    updated_at: "2026-01-05T10:00:00+00:00",
+  };
+
+  beforeEach(() => {
+    mockedUseInsertStartRecord.mockReturnValue(idleMutation());
+    mockedUseUpdateEndRecord.mockReturnValue(idleMutation());
+    mockedUseCompleteCycleAndStartNext.mockReturnValue(idleMutation());
+    mockedUseBowls.mockReturnValue(
+      asHookResult({
+        data: [{ id: "bowl-1", name: "リビング", is_active: true }],
+        isLoading: false,
+        isError: false,
+        isFetching: false,
+      }),
+    );
+    mockedUseActiveCycles.mockReturnValue(
+      asHookResult({ data: [active], isLoading: false, isError: false, isFetching: false }),
+    );
+  });
+
+  it.each([
+    ["取り直し中", { isFetching: true, isError: false }],
+    ["取り直しに失敗", { isFetching: false, isError: true }],
+  ])("前回の記録が%sの場合は、削除を出さない", async (_, state) => {
+    const user = userEvent.setup();
+    mockedUseLatestCompletedCycle.mockReturnValue(
+      // 古いキャッシュは、設置中の開始とつながらない
+      asHookResult({
+        data: { end_time: "2026-01-05T08:00:00+00:00" },
+        isLoading: false,
+        ...state,
+      }),
+    );
+
+    render(<BowlRecordPage />);
+    await user.click(screen.getByRole("button", { name: "前回の記録の操作" }));
+
+    expect(screen.getByRole("menuitem", { name: "修正" })).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: "削除" })).toBeNull();
   });
 });
