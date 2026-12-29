@@ -77,7 +77,7 @@ This design system is crafted for a focused feline hydration tracking applicatio
 ### Personality & Emotional Tenor
 
 - **Caring & Attentive:** Soothing, gentle, and non-intrusive. It turns repetitive daily recording (measuring bowl volume, logging direct syringe drinks) into a calm, reassuring routine.
-- **Trustworthy & Accurate:** Numbers, millilitre scales, timestamps, and trend lines are presented with rigorous precision and zero visual ambiguity.
+- **Trustworthy & Accurate:** Numbers, millilitre scales, timestamps, and charts are presented with rigorous precision and zero visual ambiguity.
 - **Domestic & Organic:** Soft cream backgrounds, white cards with warm beige panels, and quiet terracotta accents echo natural ceramics, wooden floorboards, and sunlit living spaces.
 
 ### Design Movement
@@ -91,10 +91,10 @@ The palette balances hydration clarity (crisp sky & cyan water tones) against do
 ### Color Logic
 
 - **Primary (`#0EA5E9` / Hydration Blue):** Primary action buttons, today's date and amount in the calendar, and the today summary card. Hover state is `#0284C7`.
-- **Primary Hover / Water Text (`#0284C7`):** Also used for water-related text and icons on light backgrounds: the "設置中" status, field icons, text links, and the trend line on the graph.
+- **Primary Hover / Water Text (`#0284C7`):** Also used for water-related text and icons on light backgrounds: the "設置中" status, field icons, and text links.
 - **Primary Deep (`#006591`):** The active bottom navigation item, icons in the bowl management screens, and the avatar fallback.
 - **Primary Soft (`#E0F2FE`):** Backgrounds for water badges, icon circles, and the intake preview.
-- **Calming Cyan (`#38BDF8`):** The graph gradient, legend dot, and the pulse of the active status dot.
+- **Calming Cyan (`#38BDF8`):** The pulse of the active status dot.
 - **Warm Terracotta (`#EA580C`):** A small accent: the remaining-amount icon, the monthly average icon, Sundays, and the required mark in the bowl name field. The one larger use is the individual-record series in the intake breakdown (see Intake Breakdown Colors).
 - **Neutral (`#292524` / `#78716C` / `#A8A29E`):** Main text, secondary text, and faint text (placeholders, disabled controls, unrecorded days).
 - **Danger (`#ba1a1a`):** Destructive buttons, logout, and required marks. Hover state is `#93000a`, soft background is `#ffdad6`. Error text uses the shadcn `text-destructive` token.
@@ -157,7 +157,7 @@ Visual hierarchy uses **tonal layering** reinforced by **gentle warm ambient dif
 
 1. **Background Layer (Level 0):** Canvas background (`#FAF7F2`).
 2. **Resting Container Layer (Level 1):** Main content cards (`#FFFFFF`, no border, shadow `0 2px 8px -2px rgba(120, 113, 108, 0.06)`).
-3. **Floating Layer (Level 2):** The account menu (`#fff8f5` with shadow `0 8px 24px rgba(120, 113, 108, 0.16)`) and the graph tooltip (`#FFFFFF` with shadow `0 8px 20px -4px rgba(120, 113, 108, 0.12)`).
+3. **Floating Layer (Level 2):** The account menu (`#fff8f5` with shadow `0 8px 24px rgba(120, 113, 108, 0.16)`) and the graph tooltip (`#FFFFFF` with shadow `0 8px 20px -4px rgba(120, 113, 108, 0.12)`, shown as a panel below the chart).
 4. **Modal / Action Sheet Layer (Level 3):** The bowl form and confirmation dialogs (`#FFFFFF` with shadow `0 16px 36px -6px rgba(41, 37, 36, 0.16)`).
 
 ### Atmospheric Glow
@@ -235,10 +235,17 @@ Repeating animations (the dot of an active bowl and the login redirect message) 
 ### Daily Record List
 
 - Shown below the calendar for the selected day: a white card with a heading (date and total) and one row per record, separated by `#F5EFEB` lines.
-- Rows have a 32px round icon, the details, and the day's amount in 16px bold. Bowl records use a water icon (`#0284C7` on `#E0F2FE`); individual records use a cup icon (`#EA580C` on `#fff0e8`).
+- Under the heading, a 6px pill-shaped ratio bar (2px gaps) and the name and amount of each bowl and of individual records, each with an 8px square in its breakdown color.
+- Rows have a 32px round icon, the details, and the day's amount in 16px bold. Bowl records use a water icon in the bowl's breakdown color on a 14% tint of it (see Intake Breakdown Colors); individual records use a cup icon (`#EA580C` on `#fff0e8`).
 
 ### 6. View Switcher (Segmented Control)
 
-- Switches between "カレンダー" and "折れ線グラフ", each with an icon.
+- Switches between "カレンダー" and "グラフ", each with an icon.
 - Pill container (`#F5EFEB`, padding `4px`, inner shadow).
 - The active item is a white pill (shadow `0 2px 6px rgba(0, 0, 0, 0.06)`, text `#292524`); the inactive item has text `#78716C`. Both are semibold 14px.
+
+### 7. Daily Intake Chart
+
+- A stacked bar chart of the last 30 days, one bar per day, in the Intake Breakdown Colors. A 1px white line separates the segments.
+- The legend above the chart lists the bowls with records in the period and "個別給水".
+- Tapping (or hovering over) a bar shows the date, the total, and each amount in a panel below the chart.

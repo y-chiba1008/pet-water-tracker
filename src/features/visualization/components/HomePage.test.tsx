@@ -4,6 +4,7 @@ import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HomePage } from "@/features/visualization/components/HomePage";
+import { useBowls } from "@/features/bowls/hooks/useBowls";
 import {
   useDailySummary,
   useLatestRecordedAt,
@@ -14,12 +15,26 @@ vi.mock("@/shared/components/AppShell", () => ({
   AppShell: ({ children }: { children: ReactNode }) => <div>{children}</div>,
 }));
 
+vi.mock("@/features/bowls/hooks/useBowls", () => ({
+  useBowls: vi.fn<typeof useBowls>(),
+}));
+
 vi.mock("@/features/visualization/hooks/useDailySummary", () => ({
   useDailySummary: vi.fn<typeof useDailySummary>(),
   useLatestRecordedAt: vi.fn<typeof useLatestRecordedAt>(),
 }));
 
 const mockedUseDailySummary = vi.mocked(useDailySummary);
+const mockedUseBowls = vi.mocked(useBowls);
+mockedUseBowls.mockReturnValue(
+  asHookResult({
+    data: [],
+    isLoading: false,
+    isError: false,
+    isFetching: false,
+    refetch: vi.fn<() => void>(),
+  }),
+);
 const mockedUseLatestRecordedAt = vi.mocked(useLatestRecordedAt);
 
 describe("HomePage error UI", () => {
@@ -53,6 +68,58 @@ describe("HomePage error UI", () => {
   });
 });
 
+describe("HomePage 水皿一覧の取得", () => {
+  const summary = {
+    data: undefined,
+    isLoading: false,
+    isError: false,
+    isFetching: false,
+  };
+
+  afterEach(() => {
+    mockedUseBowls.mockReturnValue(
+      asHookResult({ data: [], isLoading: false, isError: false, isFetching: false }),
+    );
+  });
+
+  it("shows the fetch failure message and reloads the bowls on click", async () => {
+    const user = userEvent.setup();
+    const refetchSummary = vi.fn<() => void>();
+    const refetchBowls = vi.fn<() => void>();
+    mockedUseDailySummary.mockReturnValue(asHookResult({ ...summary, refetch: refetchSummary }));
+    mockedUseBowls.mockReturnValue(
+      asHookResult({
+        data: undefined,
+        isLoading: false,
+        isError: true,
+        isFetching: false,
+        refetch: refetchBowls,
+      }),
+    );
+
+    render(<HomePage />);
+
+    expect(
+      screen.getByText("集計データの取得に失敗しました。もう一度お試しください。"),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "再読み込み" }));
+    expect(refetchBowls).toHaveBeenCalledTimes(1);
+    expect(refetchSummary).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows a loading message while the bowls are loading", () => {
+    mockedUseDailySummary.mockReturnValue(asHookResult(summary));
+    mockedUseBowls.mockReturnValue(
+      asHookResult({ data: undefined, isLoading: true, isError: false, isFetching: true }),
+    );
+
+    render(<HomePage />);
+
+    expect(screen.getByText("読み込み中…")).toBeInTheDocument();
+  });
+});
+
 describe("HomePage 月切替と前回の記録", () => {
   beforeEach(() => {
     mockedUseDailySummary.mockReset();
@@ -63,6 +130,7 @@ describe("HomePage 月切替と前回の記録", () => {
   const data = {
     today: new Date("2026-09-21T18:00:00"),
     dailyAmounts: new Map<string, number>(),
+    intakes: new Map(),
     bowlRecords: [],
     individualRecords: [
       {
@@ -111,6 +179,7 @@ describe("HomePage 日の選択と記録一覧", () => {
       ["2026-08-31", 120],
       ["2026-09-20", 30],
     ]),
+    intakes: new Map(),
     bowlRecords: [],
     individualRecords: [
       {
@@ -177,7 +246,7 @@ describe("HomePage 日の選択と記録一覧", () => {
     const user = userEvent.setup();
     render(<HomePage />);
 
-    await user.click(screen.getByRole("button", { name: "折れ線グラフ" }));
+    await user.click(screen.getByRole("button", { name: "グラフ" }));
 
     expect(screen.queryByRole("region", { name: /の記録$/ })).not.toBeInTheDocument();
   });

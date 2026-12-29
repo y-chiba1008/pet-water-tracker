@@ -132,11 +132,11 @@ src/
 │   │   ├── lib/                        # Zod スキーマ・水分量の計算
 │   │   └── types.ts
 │   │
-│   └── visualization/                  # ホーム画面（カレンダー／折れ線グラフ）
+│   └── visualization/                  # ホーム画面（カレンダー／積み上げ棒グラフ）
 │       ├── components/
 │       │   ├── HomePage.tsx
 │       │   ├── CalendarView.tsx
-│       │   └── LineChartView.tsx
+│       │   └── DailyBarChartView.tsx
 │       ├── hooks/
 │       │   └── useDailySummary.ts      # 日別集計取得
 │       ├── api/

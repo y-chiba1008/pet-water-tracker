@@ -173,7 +173,7 @@ export function buildDailySeries(
 }
 
 /**
- * 折れ線グラフ用の期間（直近30日・今日含む）。
+ * グラフ用の期間（直近30日・今日含む）。
  * 例: 9/22 なら 8/24〜9/22
  */
 export function getChartRange(now: Date = new Date()): {

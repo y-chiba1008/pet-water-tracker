@@ -111,7 +111,7 @@ src/
 │   │       └── bowlRecordRepository.ts
 │   ├── individual-records/            # 個別記録
 │   ├── individual-record-presets/     # 個別記録の量のプリセット（管理画面・計算補助・ヘルプ）
-│   └── visualization/                 # ホーム画面（カレンダー・折れ線グラフ）
+│   └── visualization/                 # ホーム画面（カレンダー・積み上げ棒グラフ）
 │       ├── domain/
 │       │   └── dailySummary.ts        # 純粋関数での集計ロジック
 │       └── api/
