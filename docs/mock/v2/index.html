@@ -253,11 +253,12 @@ function splitCycleByDay(c) {
   const parts = [];
   for (let d = day0(start); d < end; d = addDays(d, 1)) {
     const ms = Math.min(+end, +addDays(d, 1)) - Math.max(+start, +d);
-    if (ms > 0) parts.push({k:key(d), raw: total * ms / (end - start)});
+    if (ms > 0) parts.push({k:key(d), n: total * ms});
   }
-  parts.forEach(p => p.v = Math.floor(p.raw));
+  const span = end - start;
+  parts.forEach(p => { p.rem = p.n % span; p.v = (p.n - p.rem) / span; });
   let rest = total - parts.reduce((s,p) => s + p.v, 0);
-  [...parts].sort((a,b) => (b.raw-b.v) - (a.raw-a.v) || a.k.localeCompare(b.k)).forEach(p => { if (rest > 0) { p.v++; rest--; } });
+  [...parts].sort((a,b) => b.rem - a.rem || a.k.localeCompare(b.k)).forEach(p => { if (rest > 0) { p.v++; rest--; } });
   return parts.map(p => [p.k, p.v]);
 }
 function aggregate() {
@@ -340,7 +341,7 @@ function calendar(agg) {
     const k = key(d), out = d.getMonth() !== m.getMonth(), future = k > key(NOW), v = agg.get(k);
     const cls = ["day", d.getDay()===0?"sun":"", d.getDay()===6?"sat":"", k===key(NOW)?"today":"", out?"out":"", future?"future":""].join(" ");
     const a = v && !out && !future ? `<span class="a num">${v.bowl+v.indiv}ml</span>` : `<span class="a none">—</span>`;
-    cells += `<button class="${cls}" data-act="day" data-v="${k}" ${out||future?"disabled":`aria-pressed="${S.sel===k}"`} aria-label="${jdate(d)}"><span class="d">${d.getDate()}</span>${a}</button>`;
+    cells += `<button class="${cls}" data-act="day" data-v="${k}" ${out||future?"disabled":`aria-pressed="${S.sel===k}"`} aria-label="${jdate(d)}${out||future ? "" : v ? ` ${v.bowl+v.indiv}ml` : " 記録なし"}"><span class="d">${d.getDate()}</span>${a}</button>`;
   }
   return `<div class="card row between" style="padding:8px 12px"><div class="row" style="gap:4px"><button class="icon-btn" data-act="month" data-v="-1" aria-label="前の月">${icon("chevron-left")}</button>
     <span class="month">${m.getFullYear()}年 ${m.getMonth()+1}月</span><button class="icon-btn" data-act="month" data-v="1" aria-label="次の月" ${cur?"disabled":""}>${icon("chevron-right")}</button></div>
@@ -423,7 +424,7 @@ function exchange() {
   const end = S.end === "" ? null : +S.end, bad = a && end !== null && end > a.sa;
   return `<div class="card col"><p style="font-weight:600">水皿を選択</p><div class="bowls">${sel}</div></div>
   <form class="card col" style="gap:16px" data-form="exchange">${status}
-    ${dtField("when", S.when, {help: a ? "水皿の交換日時として記録されます。" : ""})}
+    ${dtField("when", S.when, {help: a ? "水皿の交換日時として記録されます。" : "", err: dtErr(S.when)})}
     ${a ? amountField("end", S.end, {label:"残った容量", terra:true, chips:[50,100,150,200].map(v=>[v,v+"ml"]), err: bad ? "終了容量は開始容量以下にしてください。" : ""})
       + (end !== null ? `<div class="preview ${bad?"bad":""}"><p class="sm muted num">${a.sa}ml − ${end}ml</p><strong class="num">${bad?0:a.sa-end}<span style="font-size:14px">ml</span></strong> <span class="sm muted">飲水量（見込み）</span></div>` : "") : ""}
     ${amountField("start", S.start, {label:"新しい容量", req:!a, chips:[150,200,300,500].map(v=>[v,v+"ml"]), help: a ? "空欄のまま保存すると、終了のみ記録します（片付け）。" : ""})}
@@ -434,11 +435,11 @@ function exchange() {
 const amountErr = v => v === "" ? "飲水量を入力してください。" : +v < 1 ? "1ml以上で入力してください。" : +v > 500 ? "500ml以下で入力してください。" : !Number.isInteger(+v) ? "整数で入力してください。" : "";
 function single() {
   const over = S.amount === "" ? "" : amountErr(S.amount);
-  return `<form class="card col" style="gap:16px" data-form="single">${dtField("when", S.when)}
+  return `<form class="card col" style="gap:16px" data-form="single">${dtField("when", S.when, {err:dtErr(S.when)})}
     <div class="col">${amountField("amount", S.amount, {label:"飲水量", chips:addChips(), err: over})}
     ${presetChips("amount")}
     <button type="button" class="link" data-act="go" data-v="presets" style="align-self:flex-start;gap:4px;margin-top:4px">${icon(db.presets.length?"settings-2":"plus")}${db.presets.length?"プリセットを管理":"プリセットを登録"}</button></div>
-    <button type="submit" class="btn primary" ${over||S.amount===""?"disabled":""}>${icon("circle-check")}記録を保存する</button></form>`;
+    <button type="submit" class="btn primary" ${over||S.amount===""||!S.when?"disabled":""}>${icon("circle-check")}記録を保存する</button></form>`;
 }
 
 function presets() {
@@ -501,6 +502,9 @@ function bowlsScreen() {
 const dialogHead = (i, title) => `<div class="row between"><div class="row"><span class="disc" style="width:32px;height:32px">${icon(i)}</span><h2 class="h16" id="dlg-title">${title}</h2></div><button class="icon-btn" data-act="close" aria-label="閉じる">${icon("x")}</button></div>`;
 const formActions = (label, disabled) => `<div class="actions"><button type="button" class="btn cancel" data-act="close">キャンセル</button><button type="submit" class="btn primary" ${disabled?"disabled":""}>${label}</button></div>`;
 
+const dtErr = v => v ? "" : "日時を入力してください。";
+const capErr = (v, label) => v === "" ? `${label}を入力してください。` : !Number.isInteger(+v) ? "整数で入力してください。" : +v < 0 ? "0ml以上で入力してください。" : +v > 5000 ? "5000ml以下で入力してください。" : "";
+
 function cycleCheck(c, v) {
   const start = new Date(v.start), end = c.end ? new Date(v.end) : null;
   const e = {};
@@ -508,7 +512,11 @@ function cycleCheck(c, v) {
   if (end && start > end) e.order = "開始日時が終了日時より後にならないように入力してください。";
   if (end && end > NOW) e.end = "現在時刻以前の日時を入力してください。";
   if (!end && start > NOW) e.start = "現在時刻以前の日時を入力してください。";
-  if (c.end && +v.ea > +v.sa) e.ea = "終了容量は開始容量以下にしてください。";
+  if (dtErr(v.start)) e.start = dtErr(v.start);
+  if (c.end && dtErr(v.end)) e.end = dtErr(v.end);
+  if (capErr(v.sa, "開始容量")) e.sa = capErr(v.sa, "開始容量");
+  if (c.end && capErr(v.ea, "残った容量")) e.ea = capErr(v.ea, "残った容量");
+  else if (c.end && !e.sa && +v.ea > +v.sa) e.ea = "終了容量は開始容量以下にしてください。";
   if (!e.start && !e.end && !e.order) {
     const moved = [[c, start, end]];
     const p = linkedPrev(c), n = linkedNext(c);
@@ -533,7 +541,7 @@ function dialog() {
       <form class="col" style="gap:16px" data-form="cycle">
       ${dtField("d-start", v.start, {label:"開始日時", err:e.start})}
       ${p?`<p class="note">${icon("link")}前の記録の終了時刻も変わります。</p>`:""}
-      ${amountField("d-sa", v.sa, {label:"開始容量"})}
+      ${amountField("d-sa", v.sa, {label:"開始容量", err:e.sa})}
       ${c.end ? dtField("d-end", v.end, {label:"終了日時", err:e.end}) + (n?`<p class="note">${icon("link")}次の記録の開始時刻も変わります。</p>`:"") + amountField("d-ea", v.ea, {label:"残った容量", terra:true, err:e.ea}) : ""}
       ${e.order || e.overlap ? `<p class="err" role="alert">${e.order || e.overlap}</p>` : ""}
       ${formActions("保存する", Object.keys(e).length)}
@@ -542,21 +550,24 @@ function dialog() {
   if (d.type === "single") {
     const over = amountErr(d.v.ml);
     body = `${dialogHead("pencil","個別記録の修正")}<form class="col" style="gap:16px" data-form="singleEdit">
-      ${dtField("d-at", d.v.at)}
+      ${dtField("d-at", d.v.at, {err:dtErr(d.v.at)})}
       <div class="col">${amountField("d-ml", d.v.ml, {label:"飲水量", chips:addChips(), err: over})}${presetChips("d-ml")}</div>
-      ${formActions("保存する", over)}
+      ${formActions("保存する", over || dtErr(d.v.at))}
       <button type="button" class="btn del" data-act="delSingle" data-v="${d.id}">${icon("trash-2")}この記録を削除</button></form>`;
   }
   if (d.type === "preset") {
     const {name, ml, mass, pct} = d.v;
     const nameErr = d.touched && !name.trim() ? "名前を入力してください。" : name.length > 20 ? "20文字以内で入力してください。" : "";
     const mlErr = ml !== "" && (+ml < 1 || +ml > 500 || !Number.isInteger(+ml)) ? (+ml < 1 ? "1ml以上で入力してください。" : +ml > 500 ? "500ml以下で入力してください。" : "整数で入力してください。") : "";
+    const calcErr = (mass !== "" && (+mass < 1 || +mass > 1000) ? "内容量は1〜1000gで入力してください。" : "")
+      || (pct !== "" && (+pct < 0 || +pct > 100) ? "水分の割合は0〜100%で入力してください。" : "")
+      || ([mass, pct].some(x => x !== "" && Math.abs(+x * 10 - Math.round(+x * 10)) > 1e-9) ? "小数第1位まで入力してください。" : "");
     body = `${dialogHead(d.id?"pencil":"plus", d.id?"プリセットの編集":"プリセットを追加")}<form class="col" style="gap:16px" data-form="preset">
       <div class="field"><label class="label" for="d-name">名前 <span class="req">*</span></label><div class="box text"><input id="d-name" value="${esc(name)}" placeholder="例: ちゅーる"></div>${nameErr?`<p class="err">${nameErr}</p>`:`<p class="sm muted">20文字まで</p>`}</div>
       <div class="col" style="background:var(--cell);border-radius:14px;padding:12px"><p class="row" style="font-weight:600;gap:6px">${icon("calculator")}内容量と水分の割合から計算<button type="button" class="icon-btn help" data-act="help" aria-label="内容量と水分の割合の調べ方">${icon("circle-question-mark")}</button></p>
         <div class="row" style="align-items:flex-end"><div class="field grow"><label class="sm muted" for="d-mass">1袋の内容量</label><div class="box" style="background:#fff"><input id="d-mass" type="number" step="0.1" value="${mass}" placeholder="14"><span class="muted">g</span></div></div>
         <span class="muted" style="padding-bottom:14px">×</span><div class="field grow"><label class="sm muted" for="d-pct">水分の割合</label><div class="box" style="background:#fff"><input id="d-pct" type="number" step="0.1" value="${pct}" placeholder="91"><span class="muted">%</span></div></div></div>
-        <p class="sm muted">計算結果が下の水分量に入ります。1g を 1ml とし、四捨五入します。</p></div>
+        ${calcErr ? `<p class="err" role="alert">${calcErr}</p>` : `<p class="sm muted">計算結果が下の水分量に入ります。1g を 1ml とし、四捨五入します。</p>`}</div>
       ${amountField("d-pml", ml, {label:"水分量", err:mlErr})}
       ${formActions(d.id?"保存する":"追加する", !name.trim() || name.length > 20 || ml === "" || mlErr)}</form>`;
   }
@@ -585,7 +596,9 @@ function toast(msg) {
   $("#toast").innerHTML = `<div class="toast"><span style="color:var(--water)">✓</span> ${msg}</div>`;
   timer = setTimeout(() => $("#toast").innerHTML = "", 2500);
 }
-const confirmDlg = (o) => S.dlg = {type:"confirm", ...o};
+const confirmDlg = (o) => S.dlg = {type:"confirm", back:S.dlg, ...o};
+/* 閉じる操作。確認ダイアログなら、呼び出し元のダイアログに戻る */
+const dismiss = () => S.dlg = S.dlg?.back ?? null;
 const openCycle = id => { const c = db.cycles.find(x => x.id === id); S.dlg = {type:"cycle", id, v:{start:input(c.start), sa:c.sa, end:input(c.end), ea:c.ea ?? ""}}; };
 const openSingle = id => { const r = db.singles.find(x => x.id === id); S.dlg = {type:"single", id, v:{at:input(r.at), ml:r.ml}}; };
 const openPreset = id => { const p = db.presets.find(x => x.id === id); S.dlg = {type:"preset", id, v:{name:p?.name ?? "", ml:p?.ml ?? "", mass:"", pct:""}}; };
@@ -618,7 +631,7 @@ const ACT = {
   helpBack: () => { S.screen = S.back.screen; S.dlg = S.back.dlg; },
   delPreset: v => confirmDlg({icon:"trash-2", title:"プリセットを削除しますか？", body:`「${esc(db.presets.find(p => p.id === v).name)}」を削除します。過去の記録は変わりません。`, ok:"削除する", run: () => db.presets = db.presets.filter(p => p.id !== v)}),
   confirm: () => { S.dlg.run(); S.dlg = null; },
-  close: () => S.dlg = null,
+  close: () => dismiss(),
   mock: () => $("#mock").classList.toggle("open"),
   scene: v => { reset(); SCENES.flatMap(g => g[1])[v][1](); $("#mock").classList.remove("open"); $("#toast").innerHTML = ""; scrollTo(0,0); paintMock(+v); }
 };
@@ -630,7 +643,7 @@ const getVal = id => { const [o,k] = slot(id); return o[k]; };
 const setVal = (id, v) => { const [o,k] = slot(id); o[k] = v; };
 
 document.addEventListener("click", e => {
-  if (e.target.hasAttribute("data-scrim")) { S.dlg = null; return render(); }
+  if (e.target.hasAttribute("data-scrim")) { dismiss(); return render(); }
   const el = e.target.closest("[data-act]");
   if (!el) { if (S.menu && !e.target.closest(".menu")) { S.menu = false; setTimeout(render, 0); } return; }
   if (el.disabled) return;
@@ -638,7 +651,7 @@ document.addEventListener("click", e => {
   if (el.dataset.act !== "mock") render();
 });
 document.addEventListener("keydown", e => {
-  if (e.key === "Escape" && (S.dlg || S.menu)) { S.dlg = null; S.menu = false; render(); }
+  if (e.key === "Escape" && (S.dlg || S.menu)) { dismiss(); S.menu = false; render(); }
   if ((e.key === "Enter" || e.key === " ") && e.target.matches("rect[data-act]")) { e.preventDefault(); e.target.dispatchEvent(new MouseEvent("click", {bubbles:true})); }
 });
 /* 入力中は描き直さず、欄を離れたときに描き直す(日時の入力位置を保つため) */
@@ -653,7 +666,7 @@ document.addEventListener("input", e => {
   if (id === "d-mass" || id === "d-pct") {
     const {mass, pct} = S.dlg.v;
     // 小数の誤差を避けるため、10倍した整数で計算する
-    if (mass !== "" && pct !== "") $("#d-pml").value = S.dlg.v.ml = Math.round(Math.round(mass*10) * Math.round(pct*10) / 10000);
+    if (mass !== "" && pct !== "" && +mass >= 1 && +mass <= 1000 && +pct >= 0 && +pct <= 100) $("#d-pml").value = S.dlg.v.ml = Math.round(Math.round(mass*10) * Math.round(pct*10) / 10000);
   }
   e.target.form.querySelector("[type=submit]").disabled = false;
 });
@@ -664,10 +677,10 @@ document.addEventListener("focusout", e => {
 document.addEventListener("submit", e => {
   e.preventDefault();
   const f = e.target.dataset.form;
-  if (f === "single" && !amountErr(S.amount)) { db.singles.push({id:"n"+Date.now(), at:new Date(S.when), ml:+S.amount, by:"ゆき"}); toast(`飲水量 ${S.amount}ml を記録しました。`); S.amount = ""; }
+  if (f === "single" && S.when && !amountErr(S.amount)) { db.singles.push({id:"n"+Date.now(), at:new Date(S.when), ml:+S.amount, by:"ゆき"}); toast(`飲水量 ${S.amount}ml を記録しました。`); S.amount = ""; }
   if (f === "exchange") {
     const a = activeOf(S.bowl), t = new Date(S.when);
-    if (a && +S.end > a.sa) S.formError = "";
+    if (!S.when || (a && +S.end > a.sa)) S.formError = "";
     else if (a && S.end === "") S.formError = "残った容量を入力してください。";
     else if (!a && S.start === "") S.formError = "新しい容量を入力してください。";
     else {
@@ -684,7 +697,7 @@ document.addEventListener("submit", e => {
     c.sa = +v.sa; if (c.end) c.ea = +v.ea;
     S.dlg = null; toast("記録を修正しました。");
   }
-  if (f === "singleEdit" && !amountErr(S.dlg.v.ml)) { const r = db.singles.find(x => x.id === S.dlg.id); r.at = new Date(S.dlg.v.at); r.ml = +S.dlg.v.ml; S.dlg = null; toast("記録を修正しました。"); }
+  if (f === "singleEdit" && S.dlg.v.at && !amountErr(S.dlg.v.ml)) { const r = db.singles.find(x => x.id === S.dlg.id); r.at = new Date(S.dlg.v.at); r.ml = +S.dlg.v.ml; S.dlg = null; toast("記録を修正しました。"); }
   if (f === "preset" && S.dlg.v.name.trim() && S.dlg.v.name.length <= 20 && Number.isInteger(+S.dlg.v.ml) && +S.dlg.v.ml >= 1 && +S.dlg.v.ml <= 500) {
     const {id, v} = S.dlg;
     if (id) Object.assign(db.presets.find(p => p.id === id), {name:v.name, ml:+v.ml}); else db.presets.push({id:"p"+Date.now(), name:v.name, ml:+v.ml});

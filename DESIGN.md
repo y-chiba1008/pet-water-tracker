@@ -110,7 +110,7 @@ Used where intake is split by source: the stacked bar chart, and the breakdown b
 - **Other bowls (`#A8A29E`):** The fourth and later bowls and deleted bowls, combined as "その他の水皿" in the chart. Their row icons use `#78716C`.
 - **Individual records (`#EA580C`):** Always on top of the bowls in a stacked bar.
 
-Do not add more bowl hues. With individual records, these three stay distinguishable for every pair, including under color vision deficiency. Color is never the only cue: show the bowl name in the legend, the tooltip, or the row.
+Do not add more bowl hues. With individual records, every pair stays distinguishable with typical color vision and under protanopia and deuteranopia. Under tritanopia, the first and third bowl colors look almost the same. Color is never the only cue: show the bowl name in the legend, the tooltip, or the row.
 
 ### Background & Surface Hierarchy
 
@@ -209,7 +209,7 @@ Cards and inputs have no border; separate them with background color and shadow.
 
 ### 4. Validation Errors
 
-- Show input errors (such as `終了容量 > 開始容量` or an inconsistent time) as small red text (`text-destructive`) directly below the field, not as a separate banner.
+- Show input errors (such as `終了容量 > 開始容量` or an inconsistent time) as small red text (`text-destructive`) directly below the field, not as a separate banner. The exception (v2) is an error that involves more than one field in the record edit dialog (start after end, or overlapping periods): show it once, below the fields and above the save button.
 - While the entered amount is abnormal, the intake preview box switches to background `#FEF3C7` with the value in `#F59E0B`.
 
 ### 5. Hydration Calendar Cell
