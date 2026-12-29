@@ -1,5 +1,11 @@
 import { endOfDay, parseISO } from "date-fns";
 import {
+  buildBreakdown,
+  getBowlSlot,
+  type Breakdown,
+  type BowlSlot,
+} from "@/features/visualization/domain/breakdown";
+import {
   calcCycleAmount,
   splitCycleByDay,
   toLocalDateKey,
@@ -21,6 +27,8 @@ export type IndividualRecordForDayList = IndividualRecordForSummary & {
 export type DayBowlItem = {
   id: string;
   bowlName: string;
+  /** 内訳の水皿の区分。行のアイコンの色に使う */
+  bowlSlot: BowlSlot;
   startTime: string;
   endTime: string;
   startAmountMl: number;
@@ -41,6 +49,9 @@ export type DayIndividualItem = {
 
 export type DayRecords = {
   totalMl: number;
+  /** 見出しの内訳 */
+  breakdown: Breakdown;
+  individualMl: number;
   bowlItems: DayBowlItem[];
   individualItems: DayIndividualItem[];
 };
@@ -54,9 +65,13 @@ export function buildDayRecords(
   bowlRecords: BowlRecordForDayList[],
   individualRecords: IndividualRecordForDayList[],
   date: string,
+  activeBowlIds: string[],
 ): DayRecords {
   const start = parseISO(date);
   const range = { start, end: endOfDay(start) };
+
+  const bowlAmounts = new Map<string, number>();
+  const bowlNames = new Map<string, string>();
 
   const bowlItems = bowlRecords
     .toSorted(
@@ -70,10 +85,13 @@ export function buildDayRecords(
       // かかっていない日は空になる
       const [part] = splitCycleByDay(record, range);
       if (!part) return [];
+      bowlNames.set(record.bowl_id, record.bowl_name);
+      bowlAmounts.set(record.bowl_id, (bowlAmounts.get(record.bowl_id) ?? 0) + part.amountMl);
       return [
         {
           id: record.id,
           bowlName: record.bowl_name,
+          bowlSlot: getBowlSlot(record.bowl_id, activeBowlIds),
           startTime: record.start_time,
           endTime: record.end_time,
           startAmountMl: record.start_amount_ml,
@@ -95,9 +113,9 @@ export function buildDayRecords(
       userName: record.user_name || "名前未設定",
     }));
 
-  const totalMl =
-    bowlItems.reduce((sum, item) => sum + item.dayAmountMl, 0) +
-    individualItems.reduce((sum, item) => sum + item.amountMl, 0);
+  const individualMl = individualItems.reduce((sum, item) => sum + item.amountMl, 0);
+  const totalMl = bowlItems.reduce((sum, item) => sum + item.dayAmountMl, 0) + individualMl;
+  const breakdown = buildBreakdown(bowlAmounts, bowlNames, activeBowlIds);
 
-  return { totalMl, bowlItems, individualItems };
+  return { totalMl, breakdown, individualMl, bowlItems, individualItems };
 }

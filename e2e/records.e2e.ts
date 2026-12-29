@@ -169,4 +169,13 @@ test("today's records are listed below the calendar with the bowl and user names
   await expect.poll(list).toContain("リビング");
   await expect.poll(list).toContain("250ml → 80ml");
   await expect.poll(list).toContain("E2E ユーザー");
+  // 見出しの内訳
+  await expect.poll(list).toContain("リビング 170ml");
+  await expect.poll(list).toContain("個別給水 30ml");
+
+  // グラフの凡例
+  await page.getByRole("button", { name: "グラフ" }).click();
+  const legend = textOf(page.getByRole("list", { name: "凡例" }));
+  await expect.poll(legend).toContain("リビング");
+  await expect.poll(legend).toContain("個別給水");
 });

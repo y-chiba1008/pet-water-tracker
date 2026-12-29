@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { formatRecordedAtLabel } from "@/shared/lib/dateTime";
 import { AppShell } from "@/shared/components/AppShell";
+import { useBowls } from "@/features/bowls/hooks/useBowls";
 import { CalendarView } from "@/features/visualization/components/CalendarView";
 import { DayRecordList } from "@/features/visualization/components/DayRecordList";
-import { LineChartView } from "@/features/visualization/components/LineChartView";
+import { DailyBarChartView } from "@/features/visualization/components/DailyBarChartView";
 import { SummaryCards } from "@/features/visualization/components/SummaryCards";
 import { ViewSwitcher } from "@/features/visualization/components/ViewSwitcher";
+import { buildChartData } from "@/features/visualization/domain/breakdown";
 import {
   isCurrentYearMonth,
   isFutureYearMonth,
@@ -32,10 +34,13 @@ export function HomePage() {
   const [calendarMonth, setCalendarMonth] = useState(initialYearMonth);
   // null は未選択（今月を表示中は今日を選択した扱いにする）
   const [pickedDate, setPickedDate] = useState<string | null>(null);
-  const { data, isLoading, isError, refetch, isFetching, isPlaceholderData } = useDailySummary(
-    calendarMonth.year,
-    calendarMonth.month,
-  );
+  const summary = useDailySummary(calendarMonth.year, calendarMonth.month);
+  const { data, isPlaceholderData } = summary;
+  // 内訳の区分は水皿の登録順で決まるため、水皿の一覧がそろうまで表示しない
+  const bowls = useBowls();
+  const activeBowlIds = bowls.data?.map((bowl) => bowl.id);
+  const isLoading = summary.isLoading || bowls.isLoading;
+  const isError = summary.isError || bowls.isError;
 
   // 取得に失敗した場合は「前回の記録 —」と表示し、画面全体はエラーにしない
   const { data: latestRecordedAt } = useLatestRecordedAt();
@@ -65,12 +70,15 @@ export function HomePage() {
           <FetchErrorMessage
             className="pt-12"
             message="集計データの取得に失敗しました。もう一度お試しください。"
-            isRetrying={isFetching}
-            onRetry={() => void refetch()}
+            isRetrying={summary.isFetching || bowls.isFetching}
+            onRetry={() => {
+              void summary.refetch();
+              void bowls.refetch();
+            }}
           />
         ) : null}
 
-        {data ? (
+        {data && activeBowlIds ? (
           <>
             <SummaryCards
               todayAmountMl={data.todayAmountMl}
@@ -103,8 +111,13 @@ export function HomePage() {
                 isLoading={isPlaceholderData}
               />
             ) : (
-              <LineChartView
-                series={data.chartSeries}
+              <DailyBarChartView
+                data={buildChartData(
+                  data.chartSeries,
+                  data.intakes,
+                  new Map(data.bowlRecords.map((record) => [record.bowl_id, record.bowl_name])),
+                  activeBowlIds,
+                )}
                 extremes={data.chartExtremes}
                 today={data.today}
               />
@@ -114,7 +127,12 @@ export function HomePage() {
             {mode === "calendar" && selectedDate && !isPlaceholderData ? (
               <DayRecordList
                 date={selectedDate}
-                records={buildDayRecords(data.bowlRecords, data.individualRecords, selectedDate)}
+                records={buildDayRecords(
+                  data.bowlRecords,
+                  data.individualRecords,
+                  selectedDate,
+                  activeBowlIds,
+                )}
               />
             ) : null}
           </>

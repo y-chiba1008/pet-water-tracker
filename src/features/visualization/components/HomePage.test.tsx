@@ -4,6 +4,7 @@ import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HomePage } from "@/features/visualization/components/HomePage";
+import { useBowls } from "@/features/bowls/hooks/useBowls";
 import {
   useDailySummary,
   useLatestRecordedAt,
@@ -14,12 +15,25 @@ vi.mock("@/shared/components/AppShell", () => ({
   AppShell: ({ children }: { children: ReactNode }) => <div>{children}</div>,
 }));
 
+vi.mock("@/features/bowls/hooks/useBowls", () => ({
+  useBowls: vi.fn<typeof useBowls>(),
+}));
+
 vi.mock("@/features/visualization/hooks/useDailySummary", () => ({
   useDailySummary: vi.fn<typeof useDailySummary>(),
   useLatestRecordedAt: vi.fn<typeof useLatestRecordedAt>(),
 }));
 
 const mockedUseDailySummary = vi.mocked(useDailySummary);
+vi.mocked(useBowls).mockReturnValue(
+  asHookResult({
+    data: [],
+    isLoading: false,
+    isError: false,
+    isFetching: false,
+    refetch: vi.fn<() => void>(),
+  }),
+);
 const mockedUseLatestRecordedAt = vi.mocked(useLatestRecordedAt);
 
 describe("HomePage error UI", () => {
@@ -63,6 +77,7 @@ describe("HomePage 月切替と前回の記録", () => {
   const data = {
     today: new Date("2026-09-21T18:00:00"),
     dailyAmounts: new Map<string, number>(),
+    intakes: new Map(),
     bowlRecords: [],
     individualRecords: [
       {
@@ -111,6 +126,7 @@ describe("HomePage 日の選択と記録一覧", () => {
       ["2026-08-31", 120],
       ["2026-09-20", 30],
     ]),
+    intakes: new Map(),
     bowlRecords: [],
     individualRecords: [
       {
@@ -177,7 +193,7 @@ describe("HomePage 日の選択と記録一覧", () => {
     const user = userEvent.setup();
     render(<HomePage />);
 
-    await user.click(screen.getByRole("button", { name: "折れ線グラフ" }));
+    await user.click(screen.getByRole("button", { name: "グラフ" }));
 
     expect(screen.queryByRole("region", { name: /の記録$/ })).not.toBeInTheDocument();
   });

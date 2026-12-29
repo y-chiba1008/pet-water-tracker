@@ -11,6 +11,7 @@ import {
   getChartRange,
   getSummaryFetchRange,
   toLocalDateKey,
+  type DailyIntake,
 } from "@/features/visualization/domain/dailySummary";
 import type {
   BowlRecordForDayList,
@@ -23,6 +24,8 @@ export type DailySummaryViewModel = {
   /** 集計の基準にした現在日時。画面の「今日」の判定にもこの値を使う */
   today: Date;
   dailyAmounts: Map<string, number>;
+  /** 日ごとの内訳。グラフに使う */
+  intakes: Map<string, DailyIntake>;
   /** 記録一覧に使う、取得済みの記録 */
   bowlRecords: BowlRecordForDayList[];
   individualRecords: IndividualRecordForDayList[];
@@ -74,6 +77,7 @@ function buildViewModel(
   return {
     today: now,
     dailyAmounts,
+    intakes,
     bowlRecords: completedBowls,
     individualRecords,
     todayAmountMl: dailyAmounts.get(toLocalDateKey(now)) ?? 0,
