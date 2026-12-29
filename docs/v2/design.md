@@ -14,12 +14,12 @@
 
 ### 2.1 `individual_record_presets`（新規）
 
-| カラム名   | 型          | NULL     | 説明                                   |
-| ---------- | ----------- | -------- | -------------------------------------- |
-| id         | uuid        | NOT NULL | 主キー（default: `gen_random_uuid()`） |
-| name       | text        | NOT NULL | 名前。CHECK で 1〜20文字               |
-| amount_ml  | integer     | NOT NULL | 水分量。CHECK で 1〜500                |
-| created_at | timestamptz | NOT NULL | 作成日時（default: `now()`）。並び順   |
+| カラム名   | 型          | NULL     | 説明                                     |
+| ---------- | ----------- | -------- | ---------------------------------------- |
+| id         | uuid        | NOT NULL | 主キー（default: `gen_random_uuid()`）   |
+| name       | text        | NOT NULL | 名前。CHECK で 1〜20文字、空白だけは不可 |
+| amount_ml  | integer     | NOT NULL | 水分量。CHECK で 1〜500                  |
+| created_at | timestamptz | NOT NULL | 作成日時（default: `now()`）。並び順     |
 
 - RLS は既存テーブルと同じく `private.is_authorized((select auth.uid()))` を条件とし、SELECT / INSERT / UPDATE / DELETE を許可する。
 - UPDATE できる列は `name` と `amount_ml` に限る。

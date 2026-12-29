@@ -9,6 +9,9 @@ create table public.individual_record_presets (
   created_at timestamptz not null default now(),
   constraint individual_record_presets_name_length
     check (char_length(name) between 1 and 20),
+  -- 空白だけの名前は、名前が無いのと同じため拒否する
+  constraint individual_record_presets_name_not_blank
+    check (name ~ '[^[:space:]]'),
   constraint individual_record_presets_amount_ml_range
     check (amount_ml between 1 and 500)
 );

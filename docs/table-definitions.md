@@ -150,6 +150,7 @@ CREATE UNIQUE INDEX bowl_records_active_cycle_idx
 
 - 主キー: `id`
 - CHECK 制約 `individual_record_presets_name_length`: `name` は 1〜20文字
+- CHECK 制約 `individual_record_presets_name_not_blank`: 空白文字だけの `name` は不可
 - CHECK 制約 `individual_record_presets_amount_ml_range`: `amount_ml` は 1〜500
 - **登録数の上限は全体で20件**: トリガー `individual_record_presets_reject_over_limit` が INSERT の前に件数を調べ、超える追加を SQLSTATE `PT409`（HTTP 409）で拒否する。同時に追加しても超えないように、アドバイザリロックをトランザクションの終了まで保持して順番に処理する
 - **列単位の UPDATE 権限**: `authenticated` が更新できる列は `name` / `amount_ml` のみ

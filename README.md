@@ -119,7 +119,8 @@ auth.users (Supabase 管理)
     └── public.users          # アプリ用プロフィール（1:1）
          ├── public.bowls     # 水皿マスタ
          │    └── public.bowl_records      # 水皿ごとの記録サイクル
-         └── public.individual_records    # 個別（シリンジ等）記録
+         ├── public.individual_records    # 個別（シリンジ等）記録
+         └── public.individual_record_presets  # 個別記録の量のプリセット
 ```
 
 詳細は [`docs/table-definitions.md`](docs/table-definitions.md) を参照してください。
