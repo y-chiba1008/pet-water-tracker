@@ -218,3 +218,33 @@ test("preset is registered with the water calculator and used for an individual 
   await page.getByRole("button", { name: "記録を保存する" }).click();
   await expect.poll(textOf(statusMessage(page))).toContain("飲水量 26ml を記録しました。");
 });
+
+test("individual record input is kept only across the preset link round trip", async () => {
+  const { page, baseUrl } = context;
+  await openPage(page, `${baseUrl}/individual-records`, "個別給水");
+  const time = page.getByRole("textbox", { name: "日時" });
+  const amount = page.getByRole("spinbutton", { name: "飲水量" });
+  const link = page.getByRole("link", { name: "プリセットを登録" });
+  await time.fill("2026-01-05T08:30");
+  await amount.fill("15");
+
+  // 「個別給水に戻る」とブラウザの戻るの、どちらでも残る
+  await link.click();
+  await page.getByRole("link", { name: "個別給水に戻る" }).click();
+  await expect.poll(() => time.inputValue()).toBe("2026-01-05T08:30");
+  await expect.poll(() => amount.inputValue()).toBe("15");
+  await link.click();
+  await page.getByRole("heading", { level: 1, name: "プリセット管理" }).waitFor();
+  await page.goBack();
+  await expect.poll(() => time.inputValue()).toBe("2026-01-05T08:30");
+  await expect.poll(() => amount.inputValue()).toBe("15");
+  await expect
+    .poll(() => page.getByRole("button", { name: "記録を保存する" }).isEnabled())
+    .toBe(true);
+
+  // 下部ナビで移動した場合は初期化する
+  await link.click();
+  await page.getByRole("navigation").getByRole("link", { name: "個別給水" }).click();
+  await expect.poll(() => amount.inputValue()).toBe("");
+  await expect.poll(() => time.inputValue()).not.toBe("2026-01-05T08:30");
+});

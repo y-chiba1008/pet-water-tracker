@@ -5,10 +5,12 @@ import { FetchErrorMessage } from "@/shared/components/QueryStatusMessage";
 
 type PresetChipsProps = {
   onAdd: (amountMl: number) => void;
+  /** このタブでプリセット管理へ移動する直前に呼ぶ。入力中の値を残すために使う */
+  onOpenPresets: () => void;
 };
 
 /** 登録済みのプリセットのボタンと、管理画面へのリンク。取得に失敗しても、記録の入力は妨げない */
-export function PresetChips({ onAdd }: PresetChipsProps) {
+export function PresetChips({ onAdd, onOpenPresets }: PresetChipsProps) {
   const { data: presets, isError, isFetching, refetch } = usePresets();
 
   if (!presets) {
@@ -42,6 +44,13 @@ export function PresetChips({ onAdd }: PresetChipsProps) {
       ) : null}
       <Link
         to="/presets"
+        state={{ fromRecord: true }}
+        onClick={(event) => {
+          // 別のタブで開く操作では、この画面は移動しない
+          if (!(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)) {
+            onOpenPresets();
+          }
+        }}
         className="flex items-center gap-1 text-xs font-semibold text-[#0284C7] hover:underline"
       >
         <LinkIcon className="size-4" aria-hidden />

@@ -32,6 +32,11 @@ type DialogState = {
 
 const CLOSED_DIALOG: DialogState = { open: false, session: 0, preset: null, error: null };
 
+/** 個別給水のリンクから開いた履歴エントリか */
+function readFromRecord(state: unknown): boolean {
+  return typeof state === "object" && state !== null && Reflect.get(state, "fromRecord") === true;
+}
+
 export function PresetPage() {
   const { data: presets, isError, isFetching, refetch } = usePresets();
   const createPreset = useCreatePreset();
@@ -116,6 +121,13 @@ export function PresetPage() {
         <div className="flex flex-col gap-4 pt-4">
           <Link
             to="/individual-records"
+            onClick={(event) => {
+              // 個別給水から開いた場合は履歴を戻り、移動する前の入力を復元する
+              if (readFromRecord(location.state)) {
+                event.preventDefault();
+                void navigate(-1);
+              }
+            }}
             className="flex items-center gap-1 self-start text-sm font-semibold text-[#0284C7] hover:underline"
           >
             <ChevronLeft className="size-4" aria-hidden />
