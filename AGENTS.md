@@ -151,7 +151,7 @@ src/
 
 - **`bowl_records` の進行中サイクル**: `end_time IS NULL` で判定。同一 `bowl_id` に対して1件のみ許可（部分ユニークインデックス `bowl_records_active_cycle_idx` で強制）
 - **飲水量の算出**: `start_amount_ml - end_amount_ml`（アプリ側で計算、カラムとしては持たない）
-- **日別集計**: `bowl_records`（`end_time` の日付）と `individual_records`（`recorded_at` の日付）の合計をオンデマンドに算出
+- **日別集計**: `bowl_records`（開始から終了までの時間の割合で各日に按分）と `individual_records`（`recorded_at` の日付）の合計をオンデマンドに算出（按分の規則は `docs/v2/requirements.md` の 3.3.1）
 
 ### RLSポリシー設計
 

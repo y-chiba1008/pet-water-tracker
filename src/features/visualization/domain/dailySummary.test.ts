@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   aggregateDailyAmounts,
   buildDailySeries,
@@ -11,6 +11,7 @@ import {
   isCurrentYearMonth,
   isFutureYearMonth,
   shiftYearMonth,
+  splitCycleByDay,
   toLocalDateKey,
 } from "@/features/visualization/domain/dailySummary";
 
@@ -32,76 +33,143 @@ describe("getMonthRange", () => {
   });
 });
 
+/** 開始容量 200ml から `amountMl` を飲んだサイクル */
+function cycle(start: Date, end: Date, amountMl: number, bowlId = "living") {
+  return {
+    bowl_id: bowlId,
+    start_time: start.toISOString(),
+    end_time: end.toISOString(),
+    start_amount_ml: 200,
+    end_amount_ml: 200 - amountMl,
+  };
+}
+
+describe("splitCycleByDay", () => {
+  it("splits by the hours in each day", () => {
+    const record = cycle(new Date(2026, 0, 1, 20), new Date(2026, 0, 2, 21), 50);
+
+    expect(splitCycleByDay(record)).toEqual([
+      { date: "2026-01-01", amountMl: 8 },
+      { date: "2026-01-02", amountMl: 42 },
+    ]);
+  });
+
+  it("gives the shortage to the days with the largest remainders over 3 days", () => {
+    const record = cycle(new Date(2026, 0, 1, 22), new Date(2026, 0, 3, 2), 10);
+
+    expect(splitCycleByDay(record)).toEqual([
+      { date: "2026-01-01", amountMl: 1 },
+      { date: "2026-01-02", amountMl: 8 },
+      { date: "2026-01-03", amountMl: 1 },
+    ]);
+  });
+
+  it("prefers the earlier day when remainders are equal", () => {
+    const record = cycle(new Date(2026, 0, 1, 23), new Date(2026, 0, 2, 1), 5);
+
+    expect(splitCycleByDay(record)).toEqual([
+      { date: "2026-01-01", amountMl: 3 },
+      { date: "2026-01-02", amountMl: 2 },
+    ]);
+  });
+
+  it("excludes the end day when the cycle ends at midnight", () => {
+    const record = cycle(new Date(2026, 0, 1, 0), new Date(2026, 0, 2, 0), 30);
+
+    expect(splitCycleByDay(record)).toEqual([{ date: "2026-01-01", amountMl: 30 }]);
+  });
+
+  it("puts the whole amount on the end date when start and end are the same time", () => {
+    const at = new Date(2026, 0, 2, 0);
+
+    expect(splitCycleByDay(cycle(at, at, 30))).toEqual([{ date: "2026-01-02", amountMl: 30 }]);
+  });
+
+  it("keeps days that are apportioned 0ml", () => {
+    const record = cycle(new Date(2026, 0, 1, 23), new Date(2026, 0, 2, 23), 1);
+
+    expect(splitCycleByDay(record)).toEqual([
+      { date: "2026-01-01", amountMl: 0 },
+      { date: "2026-01-02", amountMl: 1 },
+    ]);
+  });
+
+  it("treats an abnormal record (end greater than start) as 0ml", () => {
+    const record = cycle(new Date(2026, 0, 1, 8), new Date(2026, 0, 1, 10), -50);
+
+    expect(splitCycleByDay(record)).toEqual([{ date: "2026-01-01", amountMl: 0 }]);
+  });
+
+  it("uses the actual length of a day shortened by daylight saving time", () => {
+    vi.stubEnv("TZ", "America/New_York");
+    // 3/8 は23時間、3/9 は24時間
+    const record = cycle(new Date(2026, 2, 8), new Date(2026, 2, 10), 47);
+
+    expect(splitCycleByDay(record)).toEqual([
+      { date: "2026-03-08", amountMl: 23 },
+      { date: "2026-03-09", amountMl: 24 },
+    ]);
+    vi.unstubAllEnvs();
+  });
+});
+
 describe("aggregateDailyAmounts", () => {
-  it("sums bowl water by end_time date and individual by recorded_at date", () => {
-    const totals = aggregateDailyAmounts(
+  const range = { start: new Date(2026, 8, 21), end: new Date(2026, 8, 22, 23, 59) };
+
+  it("keeps the amounts per bowl and the individual amount with their total", () => {
+    const intakes = aggregateDailyAmounts(
       [
-        {
-          end_time: new Date(2026, 8, 22, 10, 0).toISOString(),
-          start_amount_ml: 240,
-          end_amount_ml: 100,
-        },
-        {
-          end_time: new Date(2026, 8, 22, 18, 0).toISOString(),
-          start_amount_ml: 200,
-          end_amount_ml: 150,
-        },
+        cycle(new Date(2026, 8, 22, 8), new Date(2026, 8, 22, 10), 140, "living"),
+        cycle(new Date(2026, 8, 22, 10), new Date(2026, 8, 22, 18), 30, "living"),
+        cycle(new Date(2026, 8, 22, 9), new Date(2026, 8, 22, 18), 50, "bed"),
       ],
       [
-        {
-          recorded_at: new Date(2026, 8, 22, 12, 0).toISOString(),
-          amount_ml: 20,
-        },
-        {
-          recorded_at: new Date(2026, 8, 21, 9, 0).toISOString(),
-          amount_ml: 30,
-        },
+        { recorded_at: new Date(2026, 8, 22, 12).toISOString(), amount_ml: 20 },
+        { recorded_at: new Date(2026, 8, 22, 13).toISOString(), amount_ml: 13 },
+        { recorded_at: new Date(2026, 8, 21, 9).toISOString(), amount_ml: 30 },
       ],
+      range,
     );
 
-    expect(totals.get("2026-09-22")).toBe(140 + 50 + 20);
-    expect(totals.get("2026-09-21")).toBe(30);
+    expect(intakes.get("2026-09-22")).toEqual({
+      bowlAmounts: new Map([
+        ["living", 170],
+        ["bed", 50],
+      ]),
+      individualMl: 33,
+      totalMl: 253,
+    });
+    expect(intakes.get("2026-09-21")).toEqual({
+      bowlAmounts: new Map(),
+      individualMl: 30,
+      totalMl: 30,
+    });
   });
 
-  it("keeps a zero amount day key when start equals end", () => {
-    const totals = aggregateDailyAmounts(
+  it("drops the days outside the range", () => {
+    const intakes = aggregateDailyAmounts(
+      // 9/20 から 9/23 まで 24 時間ずつ 3 日分
+      [cycle(new Date(2026, 8, 20), new Date(2026, 8, 23), 90)],
       [
-        {
-          end_time: new Date(2026, 8, 22, 10, 0).toISOString(),
-          start_amount_ml: 100,
-          end_amount_ml: 100,
-        },
+        { recorded_at: new Date(2026, 8, 20, 12).toISOString(), amount_ml: 10 },
+        { recorded_at: new Date(2026, 8, 23, 12).toISOString(), amount_ml: 10 },
       ],
+      range,
+    );
+
+    expect([...intakes.keys()]).toEqual(["2026-09-21", "2026-09-22"]);
+    expect(intakes.get("2026-09-21")?.totalMl).toBe(30);
+    expect(intakes.get("2026-09-22")?.totalMl).toBe(30);
+  });
+
+  it("keeps a day with 0ml so that it counts as recorded", () => {
+    const intakes = aggregateDailyAmounts(
+      [cycle(new Date(2026, 8, 22, 8), new Date(2026, 8, 22, 10), 0)],
       [],
+      range,
     );
 
-    expect(totals.get("2026-09-22")).toBe(0);
-    expect(totals.has("2026-09-22")).toBe(true);
-  });
-
-  it("treats an abnormal bowl record (end greater than start) as 0 instead of subtracting", () => {
-    const totals = aggregateDailyAmounts(
-      [
-        {
-          end_time: new Date(2026, 8, 22, 10, 0).toISOString(),
-          start_amount_ml: 200,
-          end_amount_ml: 250,
-        },
-        {
-          end_time: new Date(2026, 8, 22, 18, 0).toISOString(),
-          start_amount_ml: 200,
-          end_amount_ml: 150,
-        },
-      ],
-      [
-        {
-          recorded_at: new Date(2026, 8, 22, 12, 0).toISOString(),
-          amount_ml: 20,
-        },
-      ],
-    );
-
-    expect(totals.get("2026-09-22")).toBe(0 + 50 + 20);
+    expect(intakes.get("2026-09-22")?.totalMl).toBe(0);
   });
 });
 

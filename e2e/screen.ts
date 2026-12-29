@@ -26,6 +26,14 @@ export async function fillDateTimeMinutesAgo(page: Page, minutesAgo: number): Pr
   await page.getByRole("textbox", { name: "日時" }).fill(value);
 }
 
+/** ブラウザの時刻で、今日の 0:00 から現在までの分数。 */
+export async function minutesSinceMidnight(page: Page): Promise<number> {
+  return page.evaluate(() => {
+    const now = new Date();
+    return now.getHours() * 60 + now.getMinutes();
+  });
+}
+
 export async function addBowl(page: Page, baseUrl: string, name: string): Promise<void> {
   await openPage(page, `${baseUrl}/bowls`, "水皿管理");
   await page.getByRole("button", { name: "水皿を追加" }).click();
