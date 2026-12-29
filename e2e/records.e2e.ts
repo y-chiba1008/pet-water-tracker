@@ -4,6 +4,7 @@ import { expect, test } from "vitest";
 import { setupApp } from "./harness.ts";
 import {
   addBowl,
+  dayRecordList,
   fillDateTimeMinutesAgo,
   main,
   minutesSinceMidnight,
@@ -140,4 +141,32 @@ test("individual record is added to today's total", async () => {
 
   await openPage(page, `${baseUrl}/`, "ホーム");
   await expect.poll(textOf(main(page))).toContain("今日の合計 30 ml");
+});
+
+test("today's records are listed below the calendar with the bowl and user names", async () => {
+  const { page, baseUrl } = context;
+  await addBowl(page, baseUrl, "リビング");
+
+  await openPage(page, `${baseUrl}/bowl-records`, "水皿交換");
+  // 日をまたぐと按分されるため、0時台は今日の 0:00 にする
+  await fillDateTimeMinutesAgo(page, Math.min(60, await minutesSinceMidnight(page)));
+  await page.getByRole("spinbutton", { name: "新しい容量" }).fill("250");
+  await page.getByRole("button", { name: "記録を保存する" }).click();
+  await expect.poll(textOf(main(page))).toContain("250ml 給水");
+  await page.getByRole("button", { name: "現在時刻にする" }).click();
+  await page.getByRole("spinbutton", { name: "残った容量" }).fill("80");
+  await page.getByRole("button", { name: "記録を保存する" }).click();
+  await expect.poll(textOf(page.getByRole("button", { name: /リビング/ }))).toContain("待機中");
+
+  await openPage(page, `${baseUrl}/individual-records`, "個別給水");
+  await page.getByRole("spinbutton", { name: "飲水量" }).fill("30");
+  await page.getByRole("button", { name: "記録を保存する" }).click();
+  await expect.poll(textOf(statusMessage(page))).toContain("飲水量 30ml を記録しました。");
+
+  await openPage(page, `${baseUrl}/`, "ホーム");
+  const list = textOf(dayRecordList(page));
+  await expect.poll(list).toContain("合計 200ml");
+  await expect.poll(list).toContain("リビング");
+  await expect.poll(list).toContain("250ml → 80ml");
+  await expect.poll(list).toContain("E2E ユーザー");
 });

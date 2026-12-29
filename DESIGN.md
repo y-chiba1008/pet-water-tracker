@@ -223,6 +223,13 @@ Repeating animations (the dot of an active bowl and the login redirect message) 
 - Center: Amount in 11px semibold (e.g., `185ml`). Unrecorded days show a quiet dash `—` in `#A8A29E`.
 - Today: Background `#E0F2FE` at 70% opacity, with the number and amount in bold `#0EA5E9` and a small dot at the top right.
 
+- Days of the displayed month up to today are buttons. The selected day has a 2px inset ring in `#0284C7` on a white background (today keeps `#E0F2FE`). Other days cannot be selected.
+
+### Daily Record List
+
+- Shown below the calendar for the selected day: a white card with a heading (date and total) and one row per record, separated by `#F5EFEB` lines.
+- Rows have a 32px round icon, the details, and the day's amount in 16px bold. Bowl records use a water icon (`#0284C7` on `#E0F2FE`); individual records use a cup icon (`#EA580C` on `#fff0e8`).
+
 ### 6. View Switcher (Segmented Control)
 
 - Switches between "カレンダー" and "折れ線グラフ", each with an icon.
