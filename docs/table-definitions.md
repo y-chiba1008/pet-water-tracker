@@ -137,24 +137,48 @@ CREATE UNIQUE INDEX bowl_records_active_cycle_idx
 
 ---
 
-## 5. 日別集計について
+## 5. individual_record_presets（個別記録のプリセット）
 
-日別の飲水量合計は集計用テーブルを持たず、以下をアプリ側（またはビュー）でオンデマンドに算出する想定。
+個別記録の量の入力を補助する、名前付きの水分量。全ユーザーで共有する。記録はプリセットを参照しない。
 
-- 対象日の `bowl_records`（`end_time` の日付が対象日のもの）の `start_amount_ml - end_amount_ml` の合計
-- 対象日の `individual_records`（`recorded_at` の日付が対象日のもの）の `amount_ml` の合計
-- 上記2つの合計値が日別飲水量
+| カラム名   | 型          | NULL     | 説明                                                     |
+| ---------- | ----------- | -------- | -------------------------------------------------------- |
+| id         | uuid        | NOT NULL | 主キー（default: gen_random_uuid()）                     |
+| name       | text        | NOT NULL | 名前。重複は許可する                                     |
+| amount_ml  | integer     | NOT NULL | 水分量（ml）                                             |
+| created_at | timestamptz | NOT NULL | 作成日時（default: now()）。画面の並び順（作成順）に使う |
+
+- 主キー: `id`
+- CHECK 制約 `individual_record_presets_name_length`: `name` は 1〜20文字
+- CHECK 制約 `individual_record_presets_amount_ml_range`: `amount_ml` は 1〜500
+- **登録数の上限は全体で20件**: トリガー `individual_record_presets_reject_over_limit` が INSERT の前に件数を調べ、超える追加を SQLSTATE `PT409`（HTTP 409）で拒否する。同時に追加しても超えないように、アドバイザリロックをトランザクションの終了まで保持して順番に処理する
+- **列単位の UPDATE 権限**: `authenticated` が更新できる列は `name` / `amount_ml` のみ
+- **DELETE**: `authenticated` に許可する（物理削除）
+- 1袋の内容量と水分の割合は保存しない（計算結果の水分量だけを保存する）
+
+---
+
+## 6. 日別集計について
+
+日別の飲水量合計は集計用テーブルを持たず、アプリ側（`src/features/visualization/domain/dailySummary.ts`）でオンデマンドに算出する。規則は [v2 の要件定義書](v2/requirements.md) の 3.3.1 に従う。
+
+- 日別の飲水量 = その日に按分された水皿記録の飲水量 + その日の `individual_records`（`recorded_at` の日付）の `amount_ml` の合計
+- 水皿記録は、完了済みサイクル（`end_time IS NOT NULL`）の飲水量（`start_amount_ml - end_amount_ml`）を、`start_time` から `end_time` までを日付の境目（端末のローカル時刻の 0:00）で区切り、各日の時間の割合で按分する。進行中サイクルは含めない
+  - 各日の値は整数（ml）とし、合計がサイクル全体の飲水量と一致するように最大剰余法で調整する。小数部分が同じ日は、日付が早い方を優先する
+  - `start_time` と `end_time` が同じサイクルは、`end_time` の日付に全量を計上する
+  - 按分の結果が 0ml の日も、サイクルがかかっていれば記録ありとして扱う
+- 取得した期間の外の日の値は使わない（一部のサイクルの値しか入らないため）
 - `end_amount_ml` が `start_amount_ml` より大きい異常値は 0ml として扱う（CHECK 制約で登録できないが、集計側でも負の値を足さない）
 
 ---
 
-## 6. RLSポリシー設計
+## 7. RLSポリシー設計
 
 将来「家」単位の共有設定を導入する際の移行コストを抑えるため、ポリシー条件を直接各テーブルに書かず、**認可判定用のSQL関数を1つ用意し、各テーブルのポリシーはその関数を呼ぶだけにする**方針とする。
 
 - 関数例: `is_authorized(uid uuid) returns boolean`
   - 現時点の実装: 引数のユーザーが `users` テーブルに存在すれば `true` を返すだけ（＝認証済みユーザーは無条件で許可）
-- 各テーブル（`bowls` / `bowl_records` / `individual_records` など）のRLSポリシーは、SELECT/INSERT/UPDATE（`bowl_records` / `individual_records` は DELETE も）いずれも `is_authorized(auth.uid())` を条件とする
+- 各テーブル（`bowls` / `bowl_records` / `individual_records` / `individual_record_presets`）のRLSポリシーは、SELECT/INSERT/UPDATE（`bowl_records` / `individual_records` / `individual_record_presets` は DELETE も）いずれも `is_authorized(auth.uid())` を条件とする
 - `users` は `is_authorized` が参照する認可の元になる表のため、SELECT のポリシーと GRANT のみを持つ（INSERT / UPDATE はAPIから不可。レコードの作成はトリガー `on_auth_user_created` が行う）。更新が必要になった場合は、自分の行（`id = (select auth.uid())`）に限定する
 - 将来「家」概念を導入する際は、この関数の中身を「同じ `house_id` に属するか」の判定に差し替えるだけで、各テーブルのポリシー定義自体は変更不要とする想定
 - `house_id` カラムの追加自体は今回のスコープでは行わず、実際に「家」機能に着手するタイミングで対応する

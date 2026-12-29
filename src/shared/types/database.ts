@@ -116,6 +116,27 @@ export type Database = {
         }
         Relationships: []
       }
+      individual_record_presets: {
+        Row: {
+          amount_ml: number
+          created_at: string
+          id: string
+          name: string
+        }
+        Insert: {
+          amount_ml: number
+          created_at?: string
+          id?: string
+          name: string
+        }
+        Update: {
+          amount_ml?: number
+          created_at?: string
+          id?: string
+          name?: string
+        }
+        Relationships: []
+      }
       individual_records: {
         Row: {
           amount_ml: number

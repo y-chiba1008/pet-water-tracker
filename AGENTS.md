@@ -138,12 +138,13 @@ src/
 
 ### テーブル一覧
 
-| テーブル                    | 用途                                                |
-| --------------------------- | --------------------------------------------------- |
-| `public.users`              | `auth.users` と1:1対応のアプリ用プロフィール        |
-| `public.bowls`              | 水皿マスタ（`is_active` で論理削除）                |
-| `public.bowl_records`       | 水皿ごとの記録サイクル（交換〜次の交換が1レコード） |
-| `public.individual_records` | シリンジ等での個別記録                              |
+| テーブル                           | 用途                                                   |
+| ---------------------------------- | ------------------------------------------------------ |
+| `public.users`                     | `auth.users` と1:1対応のアプリ用プロフィール           |
+| `public.bowls`                     | 水皿マスタ（`is_active` で論理削除）                   |
+| `public.bowl_records`              | 水皿ごとの記録サイクル（交換〜次の交換が1レコード）    |
+| `public.individual_records`        | シリンジ等での個別記録                                 |
+| `public.individual_record_presets` | 個別記録の量の入力に使う名前付きプリセット（20件まで） |
 
 詳細は `docs/table-definitions.md` を参照。
 
@@ -163,7 +164,7 @@ create or replace function private.is_authorized(uid uuid) returns boolean ...
 -- users テーブルに uid が存在すれば true を返す（現状は認証済み = 許可）
 ```
 
-- `users` 以外の各テーブル（`bowls` / `bowl_records` / `individual_records`）の SELECT / INSERT / UPDATE ポリシーと、記録の2テーブル（`bowl_records` / `individual_records`）の DELETE ポリシーはすべて `private.is_authorized(auth.uid())` を条件とする
+- `users` 以外の各テーブル（`bowls` / `bowl_records` / `individual_records` / `individual_record_presets`）の SELECT / INSERT / UPDATE ポリシーと、記録の2テーブル（`bowl_records` / `individual_records`）と `individual_record_presets` の DELETE ポリシーはすべて `private.is_authorized(auth.uid())` を条件とする
 - `users` は認可の元になる表のため、SELECT のみ許可する（INSERT / UPDATE のポリシーと GRANT は持たない。作成はトリガー `on_auth_user_created` が行う）
 - **将来「家」単位の共有を導入する際**は、この関数の中身のみを差し替える（各テーブルのポリシー定義変更は不要）
 
@@ -184,6 +185,7 @@ create or replace function private.is_authorized(uid uuid) returns boolean ...
 - `bowls_reject_deactivate_with_active_cycle`: 進行中サイクルがある水皿の論理削除を拒否する
 - `bowl_records_require_active_bowl`: 削除済みの水皿でのサイクル開始を拒否する
 - `bowl_records_reject_start_before_previous_end`: 同じ水皿の完了済みサイクルの終了時刻より前の開始を拒否する
+- `individual_record_presets_reject_over_limit`: プリセットが20件を超える追加を拒否する（同時の追加はアドバイザリロックで順番に処理する）
 
 ---
 
