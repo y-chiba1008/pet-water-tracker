@@ -67,7 +67,7 @@ type BowlFormState = { mode: "no-active-cycle" } | { mode: "active-cycle"; curre
 
 ### 2.5 フォルダ構成はfeatureベース
 
-`components/` `hooks/` のような型別ではなく、機能単位（`bowl-records` / `individual-records` / `visualization` / `bowls` / `login`）でまとめる。各feature内にUI・hook・repository・domainを閉じ込める。
+`components/` `hooks/` のような型別ではなく、機能単位（`bowl-records` / `individual-records` / `individual-record-presets` / `visualization` / `bowls` / `login`）でまとめる。各feature内にUI・hook・repository・domainを閉じ込める。
 
 ---
 
@@ -122,6 +122,14 @@ src/
 │   │   │   └── useIndividualRecordMutation.ts
 │   │   ├── api/
 │   │   │   └── individualRecordRepository.ts
+│   │   └── types.ts
+│   │
+│   ├── individual-record-presets/      # 個別記録の量のプリセット
+│   │   ├── components/                 # 管理画面・追加/編集ダイアログ・ヘルプ・ボタン
+│   │   ├── hooks/
+│   │   ├── api/
+│   │   │   └── presetRepository.ts
+│   │   ├── lib/                        # Zod スキーマ・水分量の計算
 │   │   └── types.ts
 │   │
 │   └── visualization/                  # ホーム画面（カレンダー／積み上げ棒グラフ）

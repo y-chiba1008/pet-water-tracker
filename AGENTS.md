@@ -110,6 +110,7 @@ src/
 │   │   └── api/
 │   │       └── bowlRecordRepository.ts
 │   ├── individual-records/            # 個別記録
+│   ├── individual-record-presets/     # 個別記録の量のプリセット（管理画面・計算補助・ヘルプ）
 │   └── visualization/                 # ホーム画面（カレンダー・積み上げ棒グラフ）
 │       ├── domain/
 │       │   └── dailySummary.ts        # 純粋関数での集計ロジック
@@ -365,7 +366,7 @@ pnpm check-gen-types
 
 - `mise run e2e` で実行する。テストは `e2e/` に置き、設定は `vitest.e2e.config.ts`。通常のテストとは mise のタスクと CI のジョブを分けている
 - 目的は、代表ケースで画面・Supabase・DB がつながって動くことの確認。網羅はせず、計算や分岐の確認は単体テストで行う
-- ローカルの Supabase を相手に実行し、**各テストの前に水皿・水皿記録・個別記録を全件削除する**（手元の開発データも消える）。ローカル以外の Supabase には接続しない
+- ローカルの Supabase を相手に実行し、**各テストの前に水皿・水皿記録・個別記録・プリセットを全件削除する**（手元の開発データも消える）。ローカル以外の Supabase には接続しない
 - 認証は、Admin API で作ったテスト用ユーザー（`e2e@example.com`）でパスワードログインし、セッションをブラウザに入れる。Google への実接続の確認は手動で行う
 - 画面の文言や構造に依存する指定は `e2e/screen.ts` にまとめる
 

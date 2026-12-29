@@ -45,3 +45,7 @@ export async function addBowl(page: Page, baseUrl: string, name: string): Promis
 
 /** ホームのカレンダーの下の、選択した日の記録一覧。 */
 export const dayRecordList = (page: Page) => page.getByRole("region", { name: /の記録$/ });
+
+/** プリセットの追加・編集ダイアログ。 */
+export const presetDialog = (page: Page) =>
+  page.getByRole("dialog", { name: /プリセット(を追加|の編集)/ });

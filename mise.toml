@@ -39,7 +39,7 @@ description = "StrykerJS で domain / lib のミューテーションテスト�
 run = "pnpm test:mutation"
 
 [tasks.e2e]
-description = "画面をビルドし、ローカルの Supabase を相手に E2E テストを実行（事前に supabase start が必要。各テストの前に記録を全件削除する）"
+description = "画面をビルドし、ローカルの Supabase を相手に E2E テストを実行（事前に supabase start が必要。各テストの前に記録とプリセットを全件削除する）"
 run = "pnpm e2e"
 
 [tasks.build]
