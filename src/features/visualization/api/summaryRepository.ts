@@ -1,11 +1,11 @@
 import { supabase } from "@/shared/lib/supabaseClient";
 import { fetchAllPages, PAGE_SIZE } from "@/shared/lib/fetchAllPages";
 import { findLatestRecordedAt } from "@/features/visualization/domain/dailySummary";
-import type { BowlRecordRow, IndividualRecordRow } from "@/features/visualization/types";
+import type { SummaryBowlRecord, SummaryIndividualRecord } from "@/features/visualization/types";
 
 export type SummaryRecords = {
-  bowlRecords: BowlRecordRow[];
-  individualRecords: IndividualRecordRow[];
+  bowlRecords: SummaryBowlRecord[];
+  individualRecords: SummaryIndividualRecord[];
 };
 
 /**
@@ -19,10 +19,11 @@ export async function fetchSummaryRecords(range: {
   toIso: string;
 }): Promise<SummaryRecords> {
   const [bowlRecords, individualRecords] = await Promise.all([
-    fetchAllPages<BowlRecordRow>((afterId) => {
+    fetchAllPages<SummaryBowlRecord>((afterId) => {
       const query = supabase
         .from("bowl_records")
-        .select("*")
+        // 記録一覧に水皿名を出すため結合する。削除済みの水皿も含む
+        .select("*, bowls(name)")
         .not("end_time", "is", null)
         .lte("start_time", range.toIso)
         .gte("end_time", range.fromIso);
@@ -30,10 +31,10 @@ export async function fetchSummaryRecords(range: {
         .order("id", { ascending: true })
         .limit(PAGE_SIZE);
     }),
-    fetchAllPages<IndividualRecordRow>((afterId) => {
+    fetchAllPages<SummaryIndividualRecord>((afterId) => {
       const query = supabase
         .from("individual_records")
-        .select("*")
+        .select("*, users(display_name)")
         .gte("recorded_at", range.fromIso)
         .lte("recorded_at", range.toIso);
       return (afterId ? query.gt("id", afterId) : query)

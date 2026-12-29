@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { createBowl, deactivateBowl, updateBowlName } from "@/features/bowls/api/bowlRepository";
 import { activeCyclesQueryKey } from "@/features/bowl-records/hooks/useActiveCycle";
 import { bowlsQueryKey } from "@/features/bowls/hooks/useBowls";
+import { dailySummaryQueryKey } from "@/features/visualization/hooks/useDailySummary";
 
 export function useCreateBowl() {
   const queryClient = useQueryClient();
@@ -20,7 +21,11 @@ export function useUpdateBowlName() {
   return useMutation({
     mutationFn: ({ id, name }: { id: string; name: string }) => updateBowlName(id, name),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: bowlsQueryKey });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: bowlsQueryKey }),
+        // ホームの記録一覧は水皿名を含むため、集計も読み直す
+        queryClient.invalidateQueries({ queryKey: dailySummaryQueryKey }),
+      ]);
     },
   });
 }

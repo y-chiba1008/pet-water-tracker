@@ -12,6 +12,10 @@ import {
   getSummaryFetchRange,
   toLocalDateKey,
 } from "@/features/visualization/domain/dailySummary";
+import type {
+  BowlRecordForDayList,
+  IndividualRecordForDayList,
+} from "@/features/visualization/domain/dayRecords";
 
 export const dailySummaryQueryKey = ["visualization", "daily-summary"] as const;
 
@@ -19,6 +23,9 @@ export type DailySummaryViewModel = {
   /** 集計の基準にした現在日時。画面の「今日」の判定にもこの値を使う */
   today: Date;
   dailyAmounts: Map<string, number>;
+  /** 記録一覧に使う、取得済みの記録 */
+  bowlRecords: BowlRecordForDayList[];
+  individualRecords: IndividualRecordForDayList[];
   todayAmountMl: number;
   monthAverageMl: number | null;
   monthRecordedDays: number;
@@ -37,6 +44,9 @@ function buildViewModel(
     }
     return [
       {
+        id: record.id,
+        // 水皿は論理削除のみのため、結合結果は常にある
+        bowl_name: record.bowls?.name ?? "",
         bowl_id: record.bowl_id,
         start_time: record.start_time,
         end_time: record.end_time,
@@ -46,14 +56,14 @@ function buildViewModel(
     ];
   });
 
-  const intakes = aggregateDailyAmounts(
-    completedBowls,
-    records.individualRecords.map((record) => ({
-      recorded_at: record.recorded_at,
-      amount_ml: record.amount_ml,
-    })),
-    fetchRange,
-  );
+  const individualRecords = records.individualRecords.map((record) => ({
+    id: record.id,
+    user_name: record.users?.display_name ?? null,
+    recorded_at: record.recorded_at,
+    amount_ml: record.amount_ml,
+  }));
+
+  const intakes = aggregateDailyAmounts(completedBowls, individualRecords, fetchRange);
   const dailyAmounts = new Map(Array.from(intakes, ([date, intake]) => [date, intake.totalMl]));
 
   const year = now.getFullYear();
@@ -64,6 +74,8 @@ function buildViewModel(
   return {
     today: now,
     dailyAmounts,
+    bowlRecords: completedBowls,
+    individualRecords,
     todayAmountMl: dailyAmounts.get(toLocalDateKey(now)) ?? 0,
     monthAverageMl: monthStats.averageMl,
     monthRecordedDays: monthStats.recordedDays,

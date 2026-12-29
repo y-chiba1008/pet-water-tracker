@@ -42,3 +42,6 @@ export async function addBowl(page: Page, baseUrl: string, name: string): Promis
   await dialog.getByRole("button", { name: "水皿を追加する" }).click();
   await dialog.waitFor({ state: "hidden" });
 }
+
+/** ホームのカレンダーの下の、選択した日の記録一覧。 */
+export const dayRecordList = (page: Page) => page.getByRole("region", { name: /の記録$/ });

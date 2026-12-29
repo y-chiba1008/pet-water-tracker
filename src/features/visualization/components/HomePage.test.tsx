@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 import type { ReactNode } from "react";
-import { describe, expect, it, vi, beforeEach } from "vitest";
+import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HomePage } from "@/features/visualization/components/HomePage";
@@ -63,6 +63,15 @@ describe("HomePage 月切替と前回の記録", () => {
   const data = {
     today: new Date("2026-09-21T18:00:00"),
     dailyAmounts: new Map<string, number>(),
+    bowlRecords: [],
+    individualRecords: [
+      {
+        id: "i1",
+        recorded_at: new Date("2026-09-20T08:30:00").toISOString(),
+        amount_ml: 30,
+        user_name: "たろう",
+      },
+    ],
     todayAmountMl: 0,
     monthAverageMl: null,
     monthRecordedDays: 0,
@@ -92,5 +101,81 @@ describe("HomePage 月切替と前回の記録", () => {
 
     expect(screen.getByText("読み込み中…")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "前の月" })).toBeEnabled();
+  });
+});
+
+describe("HomePage 日の選択と記録一覧", () => {
+  const data = {
+    today: new Date("2026-09-21T18:00:00"),
+    dailyAmounts: new Map([["2026-09-20", 30]]),
+    bowlRecords: [],
+    individualRecords: [
+      {
+        id: "i1",
+        recorded_at: new Date("2026-09-20T08:30:00").toISOString(),
+        amount_ml: 30,
+        user_name: "たろう",
+      },
+    ],
+    todayAmountMl: 0,
+    monthAverageMl: null,
+    monthRecordedDays: 0,
+    chartSeries: [],
+    chartExtremes: null,
+  };
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(data.today);
+    mockedUseLatestRecordedAt.mockReturnValue(asHookResult({ data: undefined }));
+    mockedUseDailySummary.mockReturnValue(
+      asHookResult({ data, isLoading: false, isError: false, isPlaceholderData: false }),
+    );
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("selects today first and shows the records of the clicked day", async () => {
+    const user = userEvent.setup();
+    render(<HomePage />);
+
+    expect(screen.getByRole("region", { name: "9月21日（月）の記録" })).toHaveTextContent(
+      "記録がありません",
+    );
+    expect(screen.getByRole("button", { name: "9月22日（火）" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "8月31日（月）" })).toBeDisabled();
+
+    await user.click(screen.getByRole("button", { name: "9月20日（日） 30ml" }));
+
+    const list = screen.getByRole("region", { name: "9月20日（日）の記録" });
+    expect(list).toHaveTextContent("合計 30ml");
+    expect(list).toHaveTextContent("08:30たろう30ml");
+    expect(screen.getByRole("button", { name: "9月20日（日） 30ml" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+  });
+
+  it("selects nothing in another month and today again on returning", async () => {
+    const user = userEvent.setup();
+    render(<HomePage />);
+    await user.click(screen.getByRole("button", { name: "9月20日（日） 30ml" }));
+
+    await user.click(screen.getByRole("button", { name: "前の月" }));
+    expect(screen.queryByRole("region")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "今月へ" }));
+    expect(screen.getByRole("region", { name: "9月21日（月）の記録" })).toBeInTheDocument();
+  });
+
+  it("hides the list in the graph view", async () => {
+    const user = userEvent.setup();
+    render(<HomePage />);
+
+    await user.click(screen.getByRole("button", { name: "折れ線グラフ" }));
+
+    expect(screen.queryByRole("region", { name: /の記録$/ })).not.toBeInTheDocument();
   });
 });

@@ -23,6 +23,9 @@ type CalendarViewProps = {
   onNextMonth: () => void;
   onGoToCurrentMonth: () => void;
   today: Date;
+  /** 選択中の日（yyyy-MM-dd） */
+  selectedDate: string | null;
+  onSelectDate: (date: string) => void;
   /** true の間は日付グリッドの代わりに読み込み中の表示を出す（月の切替ボタンは操作できる） */
   isLoading?: boolean;
 };
@@ -43,6 +46,8 @@ export function CalendarView({
   onNextMonth,
   onGoToCurrentMonth,
   today,
+  selectedDate,
+  onSelectDate,
   isLoading = false,
 }: CalendarViewProps) {
   const monthStart = startOfMonth(new Date(year, month - 1, 1));
@@ -122,18 +127,29 @@ export function CalendarView({
               const key = toLocalDateKey(day);
               const amount = dailyAmounts.get(key);
               const weekday = day.getDay();
+              const selectable = inMonth && (isToday || day <= today);
+              const isSelected = selectable && key === selectedDate;
+              const dateLabel = format(day, "M月d日（E）", { locale: ja });
+              const amountLabel = amount === undefined ? "記録なし" : `${amount}ml`;
 
               return (
-                <div
+                <button
                   key={key}
+                  type="button"
+                  disabled={!selectable}
+                  aria-pressed={selectable ? isSelected : undefined}
+                  aria-label={selectable ? `${dateLabel} ${amountLabel}` : dateLabel}
+                  onClick={() => onSelectDate(key)}
                   className={cn(
-                    "flex h-14 flex-col justify-between rounded-lg p-1",
+                    "flex h-14 min-w-0 flex-col justify-between rounded-lg p-1 outline-offset-2 focus-visible:outline-2 focus-visible:outline-[#0284C7]",
                     !inMonth && "bg-[#fcf2eb]/40 opacity-35",
                     inMonth && !isToday && "bg-[#fcf2eb]",
                     isToday && "bg-[#E0F2FE]/70 shadow-xs",
+                    isSelected && "shadow-[inset_0_0_0_2px_#0284C7,0_2px_8px_rgba(2,132,199,0.16)]",
+                    isSelected && (isToday ? "bg-[#E0F2FE]" : "bg-white"),
                   )}
                 >
-                  <div className="flex items-center justify-between">
+                  <span className="flex w-full items-center justify-between">
                     <span
                       className={cn(
                         "text-xs leading-[18px]",
@@ -147,7 +163,7 @@ export function CalendarView({
                       {format(day, "d")}
                     </span>
                     {isToday ? <span className="size-1.5 rounded-full bg-[#0EA5E9]" /> : null}
-                  </div>
+                  </span>
                   <span
                     className={cn(
                       "self-center text-[11px] leading-[14px] font-semibold tabular-nums",
@@ -160,7 +176,7 @@ export function CalendarView({
                   >
                     {formatCellAmount(amount)}
                   </span>
-                </div>
+                </button>
               );
             })}
           </div>
