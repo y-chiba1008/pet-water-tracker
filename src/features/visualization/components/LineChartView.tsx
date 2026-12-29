@@ -46,14 +46,9 @@ export function LineChartView({ series, extremes, today }: LineChartViewProps) {
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center justify-between rounded-xl bg-white px-4 py-2 shadow-[0_2px_8px_-2px_rgba(120,113,108,0.06)]">
-        <div className="flex flex-col">
-          <span className="text-[11px] leading-[14px] font-medium text-[#78716C]">
-            期間固定表示
-          </span>
-          <span className="font-heading text-base leading-6 font-semibold text-[#292524]">
-            直近30日間の飲水量推移
-          </span>
-        </div>
+        <span className="font-heading text-base leading-6 font-semibold text-[#292524]">
+          直近30日間の飲水量推移
+        </span>
         <span className="rounded-full bg-[#F5EFEB] px-2.5 py-1 text-[11px] leading-[14px] font-medium text-[#78716C]">
           30日間
         </span>

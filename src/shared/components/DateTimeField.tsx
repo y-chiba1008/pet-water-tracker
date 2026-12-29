@@ -36,7 +36,7 @@ export function DateTimeField({
           現在時刻にする
         </button>
       </div>
-      <div className="rounded-xl bg-[#F5EFEB] px-4 py-3">
+      <div className="rounded-xl bg-[#F5EFEB] px-4 py-3 transition-all focus-within:bg-white focus-within:shadow-md">
         <Input
           id={id}
           type="datetime-local"

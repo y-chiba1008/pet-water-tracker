@@ -44,17 +44,16 @@ export function AppShell({ title, children }: AppShellProps) {
                 className="absolute -inset-1.5 rounded-full bg-gradient-to-r from-[#38BDF8]/30 to-[#ffb690]/40 blur-md transition-all duration-300 group-hover:blur-lg"
               />
               <div className="relative flex size-8 items-center justify-center rounded-full bg-white shadow-[0_8px_24px_rgba(120,113,108,0.12)]">
-                <img src={icon} alt="" className="size-full rounded-full object-contain" />
+                <img
+                  src={icon}
+                  alt="猫の飲水量記録"
+                  className="size-full rounded-full object-contain"
+                />
               </div>
             </div>
-            <div className="flex min-w-0 flex-col">
-              <span className="truncate text-[11px] leading-[14px] font-medium tracking-wide text-[#78716C]">
-                猫の飲水量記録
-              </span>
-              <h1 className="font-heading truncate text-base leading-6 font-semibold text-[#292524]">
-                {title}
-              </h1>
-            </div>
+            <h1 className="font-heading truncate text-base leading-6 font-semibold text-[#292524]">
+              {title}
+            </h1>
           </div>
           <div className="flex shrink-0 items-center gap-2">
             <UserMenu />

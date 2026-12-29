@@ -179,6 +179,10 @@ The design system uses clearly rounded corners for a soft, approachable feel. Th
 
 Cards and inputs have no border; separate them with background color and shadow. Where a line is needed (dividers, outlined buttons, the login card), use a 1px line in `#E7DFD8`, or `#F5EFEB` for a divider inside a form. The selected bowl uses `#0EA5E9` at 20% opacity. Never use hard borders or stark black outlines.
 
+## Motion
+
+Repeating animations (the dot of an active bowl and the login redirect message) stop when the OS "reduce motion" setting is on (`motion-reduce:animate-none`). The dot and the text stay visible.
+
 ## Components
 
 ### 1. Buttons
@@ -196,7 +200,7 @@ Cards and inputs have no border; separate them with background color and shadow.
 - Amount fields show a centered 32px bold number with an `ml` suffix fixed at the right side in semibold `#78716C`. On focus, the background turns white with `shadow-md`.
 - The bowl name field turns white on focus with a 3px ring in `#0EA5E9` at 40% opacity.
 - Amount fields have preset chips below them (`#eaeef4`, hover `#e4e8ee`, semibold 12px text).
-- Date-time fields have a "現在時刻にする" text link in `#0284C7` next to the label.
+- Date-time fields have a "現在時刻にする" text link in `#0284C7` next to the label. On focus, the field behaves like the amount fields: the background turns white with `shadow-md`.
 
 ### 3. Cycle Status Cards (Water Bowl Status)
 

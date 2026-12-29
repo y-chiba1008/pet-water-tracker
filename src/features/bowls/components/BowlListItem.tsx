@@ -65,7 +65,7 @@ export function BowlListItem({ bowl, cycle, onEdit, onDeactivate }: BowlListItem
         <div className="flex items-center gap-1.5">
           {isActive ? (
             <span className="relative flex size-2.5">
-              <span className="absolute inline-flex size-full animate-ping rounded-full bg-[#38BDF8] opacity-75" />
+              <span className="absolute inline-flex size-full animate-ping motion-reduce:animate-none rounded-full bg-[#38BDF8] opacity-75" />
               <span className="relative inline-flex size-2.5 rounded-full bg-[#0284C7]" />
             </span>
           ) : (
