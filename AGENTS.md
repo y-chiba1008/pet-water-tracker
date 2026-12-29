@@ -110,7 +110,7 @@ src/
 │   │   └── api/
 │   │       └── bowlRecordRepository.ts
 │   ├── individual-records/            # 個別記録
-│   └── visualization/                 # ホーム画面（カレンダー・折れ線グラフ）
+│   └── visualization/                 # ホーム画面（カレンダー・積み上げ棒グラフ）
 │       ├── domain/
 │       │   └── dailySummary.ts        # 純粋関数での集計ロジック
 │       └── api/

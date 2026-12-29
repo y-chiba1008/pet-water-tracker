@@ -1,4 +1,4 @@
-import { CalendarDays, ChartLine } from "lucide-react";
+import { CalendarDays, ChartColumn } from "lucide-react";
 import type { HomeViewMode } from "@/features/visualization/types";
 import { cn } from "@/lib/utils";
 
@@ -9,7 +9,7 @@ type ViewSwitcherProps = {
 
 const tabs = [
   { mode: "calendar" as const, label: "カレンダー", icon: CalendarDays },
-  { mode: "chart" as const, label: "折れ線グラフ", icon: ChartLine },
+  { mode: "chart" as const, label: "グラフ", icon: ChartColumn },
 ];
 
 export function ViewSwitcher({ mode, onChange }: ViewSwitcherProps) {
