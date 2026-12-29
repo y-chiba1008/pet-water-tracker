@@ -17,7 +17,8 @@ Supabase Authの `auth.users` と1:1で対応するアプリ用のユーザー�
 | created_at   | timestamptz | NOT NULL | 作成日時（default: now()）                                                           |
 
 - 主キー: `id`
-- `auth.users` の作成に連動してこのテーブルへレコードを作成するトリガーを想定（事前に2名分を手動作成）
+- `auth.users` の作成に連動して、トリガー `on_auth_user_created` がこのテーブルへレコードを作成する（許可ユーザー2名は `pnpm seed-users` で事前に作成する）
+- `display_name` は `auth.users.raw_user_meta_data` の `full_name`（無ければ `name`）を設定する。`pnpm seed-users` で作成した時点では氏名が無いため NULL で、最初の Google ログインで `raw_user_meta_data` が更新されると、トリガー `on_auth_user_metadata_updated` が反映する。更新のトリガーは空文字を氏名が無いものとして扱い、氏名が取得できない更新では既存の `display_name` を変えない
 
 ---
 

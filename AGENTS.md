@@ -175,10 +175,11 @@ create or replace function private.is_authorized(uid uuid) returns boolean ...
 
 ### トリガー
 
-| トリガー名                    | タイミング              | 内容                                |
-| ----------------------------- | ----------------------- | ----------------------------------- |
-| `on_auth_user_created`        | `auth.users` INSERT後   | `public.users` にレコードを自動作成 |
-| `bowl_records_set_updated_at` | `bowl_records` UPDATE前 | `updated_at` を `now()` に更新      |
+| トリガー名                      | タイミング                  | 内容                                   |
+| ------------------------------- | --------------------------- | -------------------------------------- |
+| `on_auth_user_created`          | `auth.users` INSERT後       | `public.users` にレコードを自動作成    |
+| `on_auth_user_metadata_updated` | `auth.users` の氏名の更新後 | `public.users.display_name` に反映する |
+| `bowl_records_set_updated_at`   | `bowl_records` UPDATE前     | `updated_at` を `now()` に更新         |
 
 このほかに、次のトリガーが書き込みを制御する（詳細は `docs/table-definitions.md`）。拒否するときは SQLSTATE `PT409` で失敗する。
 
