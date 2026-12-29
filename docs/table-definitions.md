@@ -81,7 +81,7 @@ CREATE UNIQUE INDEX bowl_records_active_cycle_idx
   - `bowl_records_end_columns_consistent`: `end_time` / `end_amount_ml` / `end_recorded_by` は3つそろって NULL（進行中）か、3つそろって値がある（完了）
   - トリガー `bowl_records_reject_start_before_previous_end`: 同じ水皿の完了済みサイクルの `end_time` より前の `start_time` では、サイクルを開始できない（INSERT後に検査。等しい時刻は許可）。SQLSTATE `PT409`。画面の状態が古いまま前回の終了時刻より前の日時で開始するのを防ぐ。同時に別の人が終了している場合も、コミット済みの終了を見て拒否する。過去の記録が原因でも同じエラーになる
 - **列単位の UPDATE 権限**: `authenticated` が更新できる列は `start_time` / `start_amount_ml` / `end_time` / `end_amount_ml` / `end_recorded_by` のみ（`bowl_id` や `start_recorded_by` は書き換えられない。`updated_at` はトリガーが設定する）
-  - API から直接更新すると、DB 関数の期間の重なりの検査などを避けられる。利用者は登録済みの2名だけで、アプリは必ず関数を使うため許容する（新規登録を始めるときに見直す）
+  - API から直接更新すると、DB 関数の期間の重なりの検査などを避けられる。また、`end_time` と `end_amount_ml` を NULL にする更新は、トリガーが `end_recorded_by` も NULL にするため成功し、`reopen_bowl_record` の検査を通らずに、削除済みの水皿の記録や最新でない記録を設置中に戻せる（同じ水皿に設置中の記録が無い場合）。利用者は登録済みの2名だけで、アプリは必ず関数を使うため許容する（新規登録を始めるときに見直す）
 - **DELETE**: `authenticated` に許可する（物理削除）。前後のサイクルは変更しない
 
 ### 書き込みの方法
